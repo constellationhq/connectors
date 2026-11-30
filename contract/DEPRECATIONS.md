@@ -60,3 +60,14 @@ An item is named as the check names it:
 | `field workflow-result.schema.json/properties/action/properties/gain_gb_p10` | 3.0.0 | `gain_gb`, the swap's gain over doing nothing at the p50; until then `gain_gb_p10` is that gain at the p10 |
 
 The check sees tool inputs, not responses, so this change is noted here: MCP tool `get_topology` now returns GET /topology's `{config, state, declined}` object where it returned /v2/topology's bare list.
+| `endpoint DELETE /topology/demo-fleet` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `endpoint GET /telemetry/pass-logs/demo-sample` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `endpoint POST /topology/demo-fleet` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `field mcp-tools.json/create_scenario/inputSchema/properties/demo` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `field mcp-tools.json/put_workflow/inputSchema/properties/demo` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `field mcp-tools.json/run_workflow/inputSchema/properties/definition/anyOf/0/properties/demo` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `field openapi.json/components/schemas/Scenario/properties/demo` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `field openapi.json/components/schemas/WorkflowDefinition/properties/demo` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/demo` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/demo` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `tool load_demo_fleet` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |

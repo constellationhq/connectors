@@ -6,6 +6,176 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 3.0.0
+
+- added `field mcp-tools.json/create_scenario/inputSchema/properties/fades/additionalProperties/items/properties/rain_mm_h`
+- added `field mcp-tools.json/create_scenario/inputSchema/properties/outages`
+- added `field mcp-tools.json/create_scenario/inputSchema/properties/outages/additionalProperties/items/properties/from_utc`
+- added `field mcp-tools.json/create_scenario/inputSchema/properties/outages/additionalProperties/items/properties/to_utc`
+- added `field openapi.json/components/schemas/Scenario/properties/outages`
+- added `field openapi.json/components/schemas/Span/properties/from_utc`
+- added `field openapi.json/components/schemas/Span/properties/to_utc`
+- added `field openapi.json/components/schemas/TimedFade/properties/rain_mm_h`
+- removed `endpoint DELETE /topology/demo-fleet`
+- removed `endpoint GET /telemetry/pass-logs/demo-sample`
+- removed `endpoint POST /topology/demo-fleet`
+- removed `field mcp-tools.json/create_scenario/inputSchema/properties/demo`
+- removed `field mcp-tools.json/put_workflow/inputSchema/properties/demo`
+- removed `field mcp-tools.json/run_workflow/inputSchema/properties/definition/anyOf/0/properties/demo`
+- removed `field openapi.json/components/schemas/Scenario/properties/demo`
+- removed `field openapi.json/components/schemas/WorkflowDefinition/properties/demo`
+- removed `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/demo`
+- removed `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/demo`
+- removed `tool load_demo_fleet`
+-          "demo": {
+-            "default": false,
+-            "title": "Demo",
+-            "type": "boolean"
+-          },
+-        "description": "Rain over one antenna from from_utc to to_utc, as lanes.Fade prices it.",
+-            "minimum": 0.0,
+-            "title": "Zenith Db 12Ghz",
+-            "type": "number"
+-          "to_utc",
+-          "zenith_db_12ghz"
+-          "demo": {
+-            "default": false,
+-            "title": "Demo",
+-            "type": "boolean"
+-          },
+-        "description": "Approve an action a run holds: it is published to the workflow's feed outputs as\napproved advice for the connected mission control, and it cannot be rejected afterwards. A\nswap advises adding a backup pass or moving to it; Constellation books and cancels nothing.\nAn action on the demo fleet is recorded but never sent: feed_cursor is null and\nheld_as_demo true. The approval stands for the same action on the workflow's later runs.\nAsking again is safe: it answers the same feed cursor, or publishes if the first try did\nnot. Refused on a plan without Act, even for an action held while the account had it.",
+-        "description": "Reject an action a run holds: the run's feed outputs are published again with it\nrejected (feed_cursor), so a bridge shows it rejected at once; its action is never sent. It\ncannot be decided again, and the workflow's later runs hold the same action back as\nrejected. An action on the demo fleet, or of a run with no feed output, publishes nothing.",
+-            "description": "An action's decision_id is not the decision that stands on it (unknown_decision), the action was never sent (action_not_sent: the decision is a rejection or a demo approval), or the cursor is not a feed entry of the run (unknown_cursor): nothing of the report is stored."
+-    "/telemetry/pass-logs/demo-sample": {
+-      "get": {
+-        "description": "A pass log of the past week for SAMPLE_SATELLITES, one row inside each pass an\naudit-ledger run of that week finds (the same sightings, on a run's step), as sample_passes\ntells it. Only for an account whose network config holds those satellites as the demo's\n(demo_network.demo_entities).",
+-        "operationId": "demo_sample_pass_log_telemetry_pass_logs_demo_sample_get",
+-        "responses": {
+-          "200": {
+-            "content": {
+-              "application/json": {
+-                "schema": {}
+-              },
+-              "text/csv": {}
+-            },
+-            "description": "A pass log for the past week."
+-          },
+-          "404": {
+-            "description": "Workflows are off here, or the tenant has no network config."
+-          },
+-          "409": {
+-            "description": "The network config does not hold the demo fleet (not_demo_fleet)."
+-          }
+-        },
+-        "summary": "Demo Sample Pass Log"
+-      }
+-    },
+-            "description": "The body is not a valid network config document, or the document a PUT or PATCH would store has no ground_stations and no satellites (empty_document)."
+-                              },
+-                              "demo": {
+-                                "description": "Set by the API: true on a satellite or antenna the demo fleet put here (POST /topology/demo-fleet), however edited since while it keeps its id; false on one of yours under a demo id. A demo one never counts toward the plan's satellites or the bill. A value sent here is replaced.",
+-                                "type": "boolean"
+-                        "demo": {
+-                          "description": "Set by the API: true on a satellite or antenna the demo fleet put here (POST /topology/demo-fleet), however edited since while it keeps its id; false on one of yours under a demo id. A demo one never counts toward the plan's satellites or the bill. A value sent here is replaced.",
+-                          "type": "boolean"
+-                        },
+-          "description": "The whole network config document. A document with no ground_stations and no satellites is refused (empty_document); the demo is removed with DELETE /topology/demo-fleet.",
+-            "description": "The body is not a valid network config document, or the document a PUT or PATCH would store has no ground_stations and no satellites (empty_document)."
+-      }
+-    },
+-    "/topology/demo-fleet": {
+-      "delete": {
+-        "description": "Take the demo fleet out of the caller's account: every satellite and antenna its network\nconfig holds as the demo's (demo_network.demo_entities), and a station once all its antennas\ngo, in one merge patch written as PATCH /topology/config writes one, so it is a new version\nlike any write, and the only write that may leave the fleet empty; then the workflows the demo load saved that are still the demo's (their queued and\nrunning runs cancelled and their decisions forgotten, as deleting one does), and its storm. The\naccount's own stations, antennas, satellites, workflows and scenarios stay. Safe to repeat.",
+-        "operationId": "remove_demo_fleet_topology_demo_fleet_delete",
+-        "responses": {
+-          "204": {
+-            "description": "The demo is out of the network config, or there was none. The demo telemetry already written stays in the telemetry store, which deletes nothing; no link of the config names it any more."
+-          },
+-          "403": {
+-            "description": "The key lacks config:write."
+-          }
+-        },
+-        "summary": "Remove Demo Fleet"
+-      },
+-      "post": {
+-        "description": "Load the demo fleet into the caller's account: demo_network_config.json (5 ground\nstations, 7 antennas, 5 sun-synchronous Earth observation satellites and 1 geostationary\none, real mission names\nwith simulated telemetry) as its network config, then the telemetry of its passes in the\nlast two hours, then the demo workflows with a run of each. Safe to repeat: a config that\nholds the demo keeps the account's edits, the telemetry is rewritten to end now, a workflow\nalready saved under a demo slug is left as it is, and a demo workflow whose newest run ends\nwithin DEMO_RUN_FRESH_HOURS gets a new one.",
+-        "operationId": "load_demo_fleet_topology_demo_fleet_post",
+-        "parameters": [
+-          {
+-            "description": "Put today's demo definition back over every demo satellite and station the account edited, and start a fresh run of each demo workflow. The account's own assets and workflows stay.",
+-            "in": "query",
+-            "name": "reset",
+-            "required": false,
+-            "schema": {
+-              "default": false,
+-              "description": "Put today's demo definition back over every demo satellite and station the account edited, and start a fresh run of each demo workflow. The account's own assets and workflows stay.",
+-              "title": "Reset",
+-              "type": "boolean"
+-            }
+-          }
+-        ],
+-        "responses": {
+-          "200": {
+-            "content": {
+-              "application/json": {
+-                "schema": {}
+-              }
+-            },
+-            "description": "The demo network config is in place. `network_config` says whether it was merged now or already held; `telemetry` counts the records posted, or is the refusal of POST /telemetry (its status and body: 403 insufficient_scope for a key without telemetry:write, 429 or 503 while telemetry cannot be written); `workflows` says, per demo workflow, whether it was saved now and how its first run's start was answered."
+-          },
+-          "403": {
+-            "description": "The key lacks config:write."
+-          },
+-          "409": {
+-            "description": "The account's network config uses a demo station, antenna or satellite id for an entity of its own, or flies a demo satellite's NORAD id on a satellite of its own (demo_ids_taken; `ids` names them, `message` says what to change). Nothing is written."
+-          },
+-          "422": {
+-            "content": {
+-              "application/json": {
+-                "schema": {
+-                  "$ref": "#/components/schemas/HTTPValidationError"
+-                }
+-              }
+-            },
+-            "description": "Validation Error"
+-          }
+-        },
+-        "summary": "Load Demo Fleet"
+-    "description": "Approve an action a run holds (run_id and item_id from list_actions): it is published to the workflow's mission control connections as approved advice, and cannot be rejected afterwards. A swap advises adding a backup pass or moving to it (action add or move); Constellation books and cancels nothing, the operator's systems decide what to do with it. An action on the demo fleet is recorded but sent nowhere: feed_cursor is null and held_as_demo true. The approval stands for the same action on the workflow's later runs. Needs the Operator + Act plan (403 plan_required below it), the act:approve scope and a live key.",
+-        "TimedFade": {
+-          "additionalProperties": false,
+-          "description": "Rain over one antenna from from_utc to to_utc, as lanes.Fade prices it.",
+-              "minimum": 0,
+-              "title": "Zenith Db 12Ghz",
+-              "type": "number"
+-            "to_utc",
+-            "zenith_db_12ghz"
+-        "demo": {
+-          "default": false,
+-          "title": "Demo",
+-          "type": "boolean"
+-        },
+-    "description": "Every pass of the network config's satellites over its antennas between from and to, from the live orbit catalog and each antenna's elevation mask, sampled every step_s seconds. Each pass carries the pass_id a run's item for it carries. satellite_id and antenna_id narrow it. Below the Operator plan it covers at most 2 satellites of the caller's own; the demo fleet's are free. Every time carries a UTC offset. Requires the topology:read scope.",
+-    "description": "The actions a workflow's current run holds for approval (swap advice), each pending, approved, rejected, expired or unavailable (its offer's ground network link was deleted), with the deadline to decide by, its action_id and, once decided, its decision_id. An action on the demo fleet is held_as_demo: recorded, never sent. Once bridges report on the decision, outcomes lists each connection's outcome (acted or refused, with reason), and outcome says refused if any refused. A run holds an action when its workflow has a policy step in approve mode. Requires the predictions:read scope and a live key.",
+-      "type": "object"
+-    }
+-  },
+-  "load_demo_fleet": {
+-    "description": "Load the demo fleet into the caller's account: 5 ground stations with 7 antennas and 6 satellites (5 sun-synchronous Earth observation satellites on X and Ka band and GOES 19 on L band; ids norad-<NORAD id>), marked demo so they never count toward the plan, and two hours of simulated link telemetry ending now. It also saves the demo workflows pass-yield and rain-fade-swap and the scenario \"Storm over Singapore tonight\" (scn_demo-storm-singapore). Safe to repeat: it adds only what is missing and rewrites the same points. A config that uses a demo id for its own entity, or a demo satellite's NORAD id, is refused (409 demo_ids_taken, with the ids and a message). The low-orbit links are up only during passes: ask get_predictions with at, at a time in a pass get_passes lists. Mission names are real; the telemetry is simulated. Needs config:write and telemetry:write; without telemetry:write the rest is written and the call says the telemetry was refused.",
+-    "inputSchema": {
+-      "additionalProperties": false,
+-      "properties": {},
+-        "demo": {
+-          "default": false,
+-          "title": "Demo",
+-          "type": "boolean"
+-        },
+-            "demo": {
+-              "default": false,
+-              "title": "Demo",
+-              "type": "boolean"
+-            },
+
 ## 2.10.4
 
 -            "description": "weather-attenuation only: the point's altitude, -500 to 10000 m; 0 when absent.",
