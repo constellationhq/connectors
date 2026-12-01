@@ -1422,9 +1422,11 @@ def test_an_sla_alert_is_one_event_at_its_severity_and_the_minimum_parameters(
     assert values["minimum_target"] == {"type": "FLOAT", "floatValue": 100.0}
     assert values["minimum_shortfall"]["floatValue"] == alert["shortfall"]
     assert values["minimum_cleared"]["uint32Value"] == int(alert["cleared"])
-    # The amount this kind lacks is NaN, never 0 or the last alert's.
-    lacking = "minimum_forecast" if alert["kind"] == "minimum_missed" else "minimum_delivered"
-    assert values[lacking]["floatValue"] == "NaN"
+    # One amount: the forecast at risk, what was delivered once missed; never NaN or a sum.
+    amount = alert["delivered"] if alert["kind"] == "minimum_missed" else alert["forecast"]
+    assert values["minimum_amount"] == {"type": "FLOAT", "floatValue": amount}
+    assert not {"minimum_forecast", "minimum_delivered"} & values.keys()
+    assert "NaN" not in json.dumps(values)
     # No run: nothing to report.
     assert module.written == {}
 
@@ -1482,3 +1484,12 @@ def test_a_yamcs_4xx_on_an_sla_alert_skips_it_and_a_5xx_sends_it_again(bridge, m
         module.deliver(alert_entry("c2#sla_2", missed), {})
     module.deliver(alert_entry("c2#sla_2", missed), {})
     assert len(yamcs.events()) == 1
+
+
+def test_an_sla_alert_without_its_numbers_sets_none_of_them(bridge):
+    module, yamcs = bridge
+    module.deliver(alert_entry("c#sla_1", {"key": "k", "kind": "minimum_missed"}), {})
+    values = parameters(yamcs)
+    assert values["minimum_kind"]["stringValue"] == "minimum_missed"
+    assert not {"minimum_target", "minimum_amount", "minimum_shortfall"} & values.keys()
+    assert values["minimum_satellite"]["stringValue"] == ""

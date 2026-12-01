@@ -10,8 +10,8 @@
   showed in its state so a restart or a reread feed shows none twice, uses the alert's numbers as
   sent, and reports no delivery for it (it is no run).
   - Yamcs: one event, `WARNING` at risk, `CRITICAL` missed, `INFO` once an at-risk alert clears,
-    and new `/ConstellationForecast/minimum_*` parameters holding the latest alert (an amount it
-    lacks is NaN). The jar's mission database adds them, so install the new jar with the bridge.
+    and new `/ConstellationForecast/minimum_*` parameters holding the latest alert
+    (`minimum_amount` is the forecast at risk, what was delivered once missed). The jar's mission database adds them, so install the new jar with the bridge.
   - COSMOS: a new `MINIMUM` packet (its `LEVEL` turns yellow at risk, red missed) and a "Contract
     minimum" tab on the screen, and a line in Log Messages, a warning at risk or missed. Upgrade
     by unloading the old plugin and loading this one.

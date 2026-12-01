@@ -84,10 +84,7 @@
       <Parameter name="minimum_target" parameterTypeRef="amount" shortDescription="The minimum for the period">
         <ParameterProperties dataSource="local"/>
       </Parameter>
-      <Parameter name="minimum_forecast" parameterTypeRef="amount" shortDescription="At risk: the forecast for the whole period. NaN on a missed one">
-        <ParameterProperties dataSource="local"/>
-      </Parameter>
-      <Parameter name="minimum_delivered" parameterTypeRef="amount" shortDescription="Missed: what the pass logs say was delivered. NaN on an at-risk one">
+      <Parameter name="minimum_amount" parameterTypeRef="amount" shortDescription="At risk: the forecast for the whole period; missed: what the pass logs say was delivered (minimum_kind says which)">
         <ParameterProperties dataSource="local"/>
       </Parameter>
       <Parameter name="minimum_shortfall" parameterTypeRef="amount" shortDescription="The target less the forecast or delivered amount">

@@ -38,7 +38,6 @@ Stdlib only, so it runs on any Python 3.12 image.
 """
 
 import json
-import math
 import os
 import re
 import sys
@@ -358,9 +357,6 @@ def load_fired() -> dict[str, str]:
 _fired = load_fired()
 
 
-AMOUNTS = ("target", "forecast", "delivered", "shortfall")
-
-
 def send_alert(alert: dict[str, Any]) -> None:
     """One SLA alert: its event and the minimum_* parameters, its numbers as the API sent them;
     then kept in FIRED_FILE. A Yamcs 4xx skips it, logged; a 5xx is raised, so it is sent again."""
@@ -376,14 +372,16 @@ def send_alert(alert: dict[str, Any]) -> None:
     try:
         yamcs("POST", f"/archive/{INSTANCE}/events", event)
         ensure_parameter_list()
-        # Every one set, so none is left over from an earlier alert: an amount the alert lacks
-        # (forecast on a missed minimum) is NaN, a text empty.
+        # minimum_amount is the forecast at risk, what was delivered once missed (minimum_kind
+        # says which), so no amount is left over from an earlier alert. A number the alert lacks
+        # is not set; a text it lacks is empty.
+        forecast, delivered = values.pop("forecast"), values.pop("delivered")
+        values["amount"] = delivered if values["kind"] == "minimum_missed" else forecast
         set_parameters(
             {
-                k if k.startswith("minimum") else f"minimum_{k}": math.nan
-                if v is None and k in AMOUNTS
-                else "" if v is None else v
+                k if k.startswith("minimum") else f"minimum_{k}": "" if v is None else v
                 for k, v in values.items()
+                if v is not None or k not in ("target", "amount", "shortfall")
             }
         )
         log(f"SLA alert {alert['key']}: {event['severity']} event and minimum_* parameters")
@@ -678,8 +676,7 @@ def ensure_parameter_list() -> None:
 def set_parameters(values: dict[str, Any]) -> None:
     def typed(v: Any) -> dict[str, Any]:
         if isinstance(v, float):
-            # Protobuf's JSON names a NaN float "NaN"; JSON itself has none.
-            return {"type": "FLOAT", "floatValue": v if v == v else "NaN"}
+            return {"type": "FLOAT", "floatValue": v}
         if isinstance(v, int):
             return {"type": "UINT32", "uint32Value": int(v)}
         return {"type": "STRING", "stringValue": str(v)}
