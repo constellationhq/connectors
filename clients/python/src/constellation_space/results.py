@@ -469,14 +469,17 @@ def unpack(
 ) -> list[tuple[dict[str, Any], list[dict[str, Any]]]]:
     """A results entry's parts for this connection: each resourceLogs (one per feed output of the
     run) whose constellation.connection is `consumer`, as its resource attributes and its items.
-    Parts for other connections are left alone; a part in an item shape this bridge does not read
-    is skipped and logged."""
+    Parts for other connections, and SLA alerts (sla_alerts()), are left alone; a part in an item
+    shape this bridge does not read is skipped and logged."""
     parts = []
     for logs in otlp.get("resourceLogs", []):
         resource = {
             kv["key"]: plain(kv["value"]) for kv in logs.get("resource", {}).get("attributes", [])
         }
-        if resource.get("constellation.connection") != consumer:
+        if (
+            resource.get("constellation.connection") != consumer
+            or resource.get("constellation.kind") == SLA_KIND
+        ):
             continue
         records = [r for scope in logs.get("scopeLogs", []) for r in scope.get("logRecords", [])]
         if newer := newer_shapes(records):
@@ -487,6 +490,129 @@ def unpack(
             continue
         parts.append((resource, [plain(r["body"]) for r in records]))
     return parts
+
+
+# Contract-minimum (SLA) alerts: each its own feed entry, never a run, so a bridge shows it and
+# reads on past it with nothing to apply or report (no POST /predictions/feed/deliveries).
+SLA_KIND = "sla_alert"
+SLA_SCHEMA = "constellation.sla_alert/v1"
+SLA_KINDS = ("minimum_at_risk", "minimum_missed")
+
+
+def sla_alerts(
+    otlp: dict[str, Any], consumer: str, log: Callable[[str], None] = print
+) -> list[dict[str, Any]]:
+    """The SLA alerts in a feed entry for this connection: each record of its resources whose
+    constellation.kind is sla_alert. One in another shape, or without the key and kind every
+    bridge reads, is skipped and logged; any other field may be missing, and is then not shown."""
+    found = []
+    for logs in otlp.get("resourceLogs", []):
+        resource = {
+            kv["key"]: plain(kv["value"]) for kv in logs.get("resource", {}).get("attributes", [])
+        }
+        if (
+            resource.get("constellation.connection") != consumer
+            or resource.get("constellation.kind") != SLA_KIND
+        ):
+            continue
+        for record in (r for s in logs.get("scopeLogs", []) for r in s.get("logRecords", [])):
+            (shape,) = newer_shapes([record]) or {SCHEMA}
+            alert = plain(record.get("body") or {})
+            kind = alert.get("kind") if isinstance(alert, dict) else None
+            if shape != SLA_SCHEMA or kind not in SLA_KINDS or not isinstance(alert.get("key"), str):
+                log(f"skipped an SLA alert this bridge does not read: {shape}, kind {kind}")
+                continue
+            found.append(alert)
+    return found
+
+
+def unfired(alerts: list[dict[str, Any]], fired: dict[str, str]) -> list[dict[str, Any]]:
+    """The alerts not fired before, once each, by their key: the API's idempotency key, one per
+    minimum and period, and per re-fire or clearing of an at-risk one. `fired` is the bridge's
+    state, key to fired_until(), so neither the feed read again nor a restart fires one twice;
+    a bridge adds a key once the alert is shown, and keys long over are dropped here."""
+    _drop_over(fired)
+    return list({a["key"]: a for a in alerts if a["key"] not in fired}.values())
+
+
+def fired_until(alert: dict[str, Any]) -> str:
+    """When a fired alert's key may be forgotten: KEEP_ACTED past its period's end, or now."""
+    end = parse_time(sla_field(alert, "period", "end")) or now()
+    return (max(end, now()) + KEEP_ACTED).isoformat(timespec="seconds")
+
+
+def sla_field(alert: dict[str, Any], *path: str) -> Any:
+    """The value at `path` in an alert, or None where it has none."""
+    value: Any = alert
+    for key in path:
+        value = value.get(key) if isinstance(value, dict) else None
+    return value
+
+
+def sla_level(alert: dict[str, Any]) -> str:
+    """CRITICAL for a missed minimum, INFO for an at-risk one cleared, else WARNING."""
+    if alert["kind"] == "minimum_missed":
+        return "CRITICAL"
+    return "INFO" if alert.get("cleared") is True else "WARNING"
+
+
+def sla_values(alert: dict[str, Any]) -> dict[str, Any]:
+    """An alert's fields as plain values, as the API sends them: numbers never computed here, and
+    None for any the alert lacks (forecast on a missed minimum, delivered on an at-risk one)."""
+
+    def number(*path: str) -> float | None:
+        v = sla_field(alert, *path)
+        return float(v) if isinstance(v, int | float) and not isinstance(v, bool) else None
+
+    def text(*path: str) -> str | None:
+        v = sla_field(alert, *path)
+        return v if isinstance(v, str) else None
+
+    evidence = alert.get("evidence_pass_ids")
+    return {
+        "kind": alert["kind"],
+        "cleared": alert.get("cleared") is True,
+        "key": alert["key"],
+        "minimum_id": text("minimum_id"),
+        "satellite": text("scope", "satellite_id"),
+        "band": text("scope", "band"),
+        "period": text("period", "kind"),
+        "period_start": text("period", "start"),
+        "period_end": text("period", "end"),
+        "measure": text("measure"),
+        "unit": text("unit"),
+        "target": number("target"),
+        "forecast": number("forecast"),
+        "delivered": number("delivered"),
+        "shortfall": number("shortfall"),
+        "deadline": text("deadline"),
+        "evidence": ", ".join(e for e in evidence if isinstance(e, str))
+        if isinstance(evidence, list)
+        else None,
+        "run_id": text("run_id"),
+        "raised_at": text("raised_at"),
+    }
+
+
+def sla_text(alert: dict[str, Any]) -> str:
+    """An alert as a person reads it: the API's own title and text, the words its Slack and email
+    alerts use, else its kind and scope."""
+    said = (alert.get("title"), alert.get("text"))
+    words = [w.rstrip(".") for w in said if isinstance(w, str) and w]
+    if words:
+        return ". ".join(words) + "."
+    v = sla_values(alert)
+    scope = (v["satellite"] or "a satellite") + (f" {v['band']}-band" if v["band"] else "")
+    what = "missed" if v["kind"] == "minimum_missed" else "cleared" if v["cleared"] else "at risk"
+    return f"{scope}: contract minimum {what}" + (
+        f" for the {v['period']} from {minute(v['period_start'])}" if v["period"] else ""
+    )
+
+
+def sla_incident(alert: dict[str, Any]) -> str:
+    """The incident an alert is about, one per minimum and period: a later alert of it (a re-fire,
+    its clearing, the period missed) replaces the one shown."""
+    return f"{alert.get('minimum_id')}|{sla_field(alert, 'period', 'start')}"
 
 
 def expired(page: dict[str, Any], cursor: str) -> str | None:

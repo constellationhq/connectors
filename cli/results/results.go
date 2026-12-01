@@ -157,13 +157,17 @@ type Part struct {
 	Items    []Item
 }
 
-// Unpack is an entry's parts for `consumer` (every part when it is ""). A part in an item
-// shape this package does not read is skipped and logged.
+// Unpack is an entry's parts for `consumer` (every part when it is ""), never an SLA alert's. A
+// part in an item shape this package does not read is skipped and logged.
 func Unpack(otlp OTLP, consumer string, log func(string)) []Part {
 	var parts []Part
 	for _, logs := range otlp.ResourceLogs {
 		resource := Attributes(logs.Resource.Attributes)
 		if consumer != "" && resource["constellation.connection"] != consumer {
+			continue
+		}
+		// A contract-minimum (SLA) alert is its own entry, never a run: nothing to apply or report.
+		if resource["constellation.kind"] == "sla_alert" {
 			continue
 		}
 		var records []LogRecord

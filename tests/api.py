@@ -168,6 +168,77 @@ def to_otlp(
     }
 
 
+def sla_alert(kind: str = "minimum_at_risk", **fields: Any) -> dict[str, Any]:
+    """A contract-minimum (SLA) alert as the API's feed body (constellation.sla_alert/v1): a
+    weekly 100 GB minimum on sat-1's X band, forecast 80 (at risk) or delivered 70 (missed)."""
+    missed = kind == "minimum_missed"
+    start = "2026-11-02T00:00:00+00:00"
+    run = None if missed else "run_1"
+    minimum = fields.get("minimum_id", "min_0123456789ab")
+    return {
+        "schema": "constellation.sla_alert/v1",
+        "key": f"{kind}:{minimum}:{start}" + ("" if missed else f":{run}"),
+        "kind": kind,
+        "cleared": False,
+        "minimum_id": minimum,
+        "scope": {"satellite_id": "sat-1", "satellite_name": "Sat One", "band": "X"},
+        "period": {"kind": "week", "start": start, "end": "2026-11-09T00:00:00+00:00"},
+        "measure": "gb_delivered",
+        "unit": "GB",
+        "target": 100,
+        "forecast": None if missed else 80.5,
+        "delivered": 70.25 if missed else None,
+        "shortfall": 29.75 if missed else 19.5,
+        "coverage": None if missed else 0.4,
+        "complete": None if missed else False,
+        "deadline": None if missed else "2026-11-05T09:45:00+00:00",
+        "evidence_pass_ids": ["pass_a", "pass_b"],
+        "run_id": run,
+        "severity": "critical" if missed else "warning",
+        "title": "Sat One X-band: "
+        + ("weekly minimum missed by 29.75 GB" if missed else "forecast 19.5 GB short of its weekly minimum"),
+        "text": ("Delivered 70.25 GB" if missed else "Forecast 80.5 GB")
+        + " against a minimum of 100 GB for the period from 2026-11-02 00:00Z.",
+        "raised_at": "2026-11-05T01:00:00+00:00",
+        **fields,
+    }
+
+
+def sla_otlp(alerts: list[dict[str, Any]], connection: str) -> dict[str, Any]:
+    """SLA alerts as the feed entry the API publishes for one connection: a resource naming the
+    connection and kind sla_alert, no run, and one record per alert."""
+    resource = {
+        "constellation.tenant": "t",
+        "constellation.connection": connection,
+        "constellation.kind": "sla_alert",
+    }
+    records = [
+        {
+            "timeUnixNano": "1793840400000000000",
+            "observedTimeUnixNano": "1793840400000000000",
+            "severityNumber": _SEVERITY.get(a.get("severity"), 9),
+            "severityText": str(a.get("severity", "info")).upper(),
+            "attributes": _attributes(
+                {
+                    "constellation.schema": a.get("schema", "constellation.sla_alert/v1"),
+                    "constellation.alert.kind": a.get("kind"),
+                    "constellation.alert.key": a.get("key"),
+                }
+            ),
+            "body": _any(a),
+        }
+        for a in alerts
+    ]
+    return {
+        "resourceLogs": [
+            {
+                "resource": {"attributes": _attributes(resource)},
+                "scopeLogs": [{"scope": {"name": "constellation.sla"}, "logRecords": records}],
+            }
+        ]
+    }
+
+
 def tagged(otlp: dict[str, Any], system: str) -> dict[str, Any]:
     """`otlp` with every resource's constellation.system set to `system`, whatever its output
     says: as an API stamps it, and as an older one tagged a mapping-less output (yamcs)."""
@@ -228,10 +299,21 @@ def check_feed_query(query: dict[str, str]) -> None:
             raise Unprocessable(f"{name}={value!r} has the wrong length")
 
 
+def _a_run(entry: dict[str, Any]) -> bool:
+    return any(
+        not any(
+            a["key"] == "constellation.kind" and a["value"].get("stringValue") == "sla_alert"
+            for a in logs["resource"]["attributes"]
+        )
+        for logs in entry["otlp"]["resourceLogs"]
+    )
+
+
 def start(entries: list[dict[str, Any]]) -> str:
-    """What from=latest answers: just before the newest entry with resources, else the newest."""
+    """What from=latest answers: just before the newest run (an entry with a resource that is no
+    SLA alert), else the newest entry."""
     for n in range(len(entries) - 1, -1, -1):
-        if entries[n]["otlp"]["resourceLogs"]:
+        if _a_run(entries[n]):
             return entries[n - 1]["cursor"] if n else ""
     return entries[-1]["cursor"] if entries else ""
 

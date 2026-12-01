@@ -142,3 +142,31 @@ TELEMETRY CONSTELLATION RUN BIG_ENDIAN "The latest workflow run received, of any
   APPEND_ITEM RUN_ID 512 STRING "Run id"
   APPEND_ITEM RESULTS 32 UINT "Results in the run"
   APPEND_ITEM RECEIVED 256 STRING "When this COSMOS received the run, UTC"
+
+TELEMETRY CONSTELLATION MINIMUM BIG_ENDIAN "The latest contract-minimum alert: a satellite's minimum for a period at risk, missed, or cleared"
+  ALLOW_SHORT
+  APPEND_ITEM LEVEL 8 UINT "CLEARED, AT_RISK (forecast under the minimum) or MISSED (the period closed under it)"
+    STATE CLEARED 0 GREEN
+    STATE AT_RISK 1 YELLOW
+    STATE MISSED 2 RED
+  APPEND_ITEM KIND 256 STRING "minimum_at_risk or minimum_missed"
+  APPEND_ITEM SATELLITE 512 STRING "Satellite id"
+  APPEND_ITEM BAND 64 STRING "Band, empty for every band"
+  APPEND_ITEM PERIOD 128 STRING "day, week or month"
+  APPEND_ITEM PERIOD_START 256 STRING "The period's start, UTC"
+  APPEND_ITEM PERIOD_END 256 STRING "The period's end (exclusive), UTC"
+  APPEND_ITEM MEASURE 128 STRING "gb_delivered, contacts or minutes"
+  APPEND_ITEM UNIT 128 STRING "GB, contacts or minutes: the unit of the amounts below"
+  APPEND_ITEM TARGET 64 FLOAT "The minimum for the period"
+    FORMAT_STRING "%.3f"
+  APPEND_ITEM FORECAST 64 FLOAT "At risk: the forecast for the whole period (0 on a missed alert)"
+    FORMAT_STRING "%.3f"
+  APPEND_ITEM DELIVERED 64 FLOAT "Missed: what the pass logs say was delivered (0 on an at-risk alert)"
+    FORMAT_STRING "%.3f"
+  APPEND_ITEM SHORTFALL 64 FLOAT "The minimum less the forecast or delivered amount"
+    FORMAT_STRING "%.3f"
+  APPEND_ITEM DEADLINE 256 STRING "At risk: when to decide on the backups by, UTC"
+  APPEND_ITEM EVIDENCE 2048 STRING "Pass ids behind it: at risk, those driving the shortfall; missed, those failed, missed or unlogged"
+  APPEND_ITEM MINIMUM_ID 256 STRING "The contract minimum"
+  APPEND_ITEM RUN_ID 512 STRING "The run whose forecast raised it; empty when the period close did"
+  APPEND_ITEM RAISED 256 STRING "When Constellation raised it, UTC"

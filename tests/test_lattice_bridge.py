@@ -2024,3 +2024,97 @@ def test_with_no_floor_nothing_claims_a_pass_clears_one(bridge):
     assert row["messages"][0]["message"].startswith("12.4 GB expected; ")
     assert "12.4 GB. Task" in service["description"]
     assert "floor" not in json.dumps(service["health"]) + service["description"]
+
+
+# --- contract-minimum (SLA) alerts ------------------------------------------------------------
+
+
+def sla(kind: str = "minimum_at_risk", **fields) -> dict:
+    """An SLA alert in a period running now: from yesterday to in six days."""
+    start = (NOW - timedelta(days=1)).isoformat()
+    alert = api.sla_alert(kind, **fields)
+    period = {**alert["period"], "start": start, "end": (NOW + timedelta(days=6)).isoformat()}
+    return {**alert, "period": period, "raised_at": NOW.isoformat(), **fields}
+
+
+def alert_entry(n: int, *alerts: dict) -> dict:
+    return {"cursor": f"20261106T00000{n}.000000#sla_{n}", "otlp": api.sla_otlp(list(alerts), "lattice-bridge")}
+
+
+def minimum_entities(module, lattice: FakeLattice, alert: dict) -> list[dict]:
+    wanted = str(module.uuid.uuid5(module.NAMESPACE, f"minimum|{api_incident(alert)}"))
+    return [e for e in lattice.entities() if e["entityId"] == wanted]
+
+
+def api_incident(alert: dict) -> str:
+    return f"{alert['minimum_id']}|{alert['period']['start']}"
+
+
+@pytest.mark.parametrize(
+    "kind, level, code",
+    [
+        ("minimum_at_risk", "ALERT_LEVEL_CAUTION", "CONSTELLATION_MINIMUM_AT_RISK"),
+        ("minimum_missed", "ALERT_LEVEL_WARNING", "CONSTELLATION_MINIMUM_MISSED"),
+    ],
+)
+def test_an_sla_alert_is_an_entity_with_the_alert_in_the_apis_words(monkeypatch, kind, level, code):
+    alert = sla(kind)
+    feed = [entry([item(12.0)], cursor=cursor_of(1)), alert_entry(2, alert)]
+    module, lattice, _ = ran(monkeypatch, feed)
+    (shown,) = minimum_entities(module, lattice, alert)
+    assert shown["isLive"] is True and shown["aliases"]["name"].endswith("sat-1 X-band")
+    (raised,) = shown["health"]["activeAlerts"]
+    assert (raised["level"], raised["alertCode"]) == (level, code)
+    assert raised["description"] == shown["description"] == module.results.sla_text(alert)
+    assert raised["activeConditions"][0]["description"] == f"short by {alert['shortfall']:g} GB"
+    # No run: only the run is reported.
+    assert reported(lattice) == ["run_1"]
+
+
+def test_an_sla_alert_is_shown_once_per_key_and_never_again_after_a_restart(
+    monkeypatch, capsys, cursor_file
+):
+    alert = sla()
+    feed = [entry([item(12.0)], cursor=cursor_of(1)), alert_entry(2, alert)]
+    ran(monkeypatch, feed)
+    assert capsys.readouterr().out.count("shown in Lattice: Sat One X-band") == 1
+    # The same key again (a replay) after a restart: still on the picture, never shown anew.
+    feed.append(alert_entry(3, alert))
+    module, lattice, _ = ran(monkeypatch, feed)
+    assert "shown in Lattice" not in capsys.readouterr().out
+    assert [e["isLive"] for e in minimum_entities(module, lattice, alert)] == [True]
+    assert alert["key"] in json.loads(cursor_file.read_text())["forecast"]["fired"]
+
+
+def test_an_sla_alert_lattice_did_not_take_is_not_fired_and_is_shown_at_the_next_publish(bridge):
+    module, lattice = bridge
+    forecast, alert = module.Forecast(), sla()
+    forecast.alert([alert])
+    lattice.fail["/entities"] = "down"
+    with pytest.raises(RuntimeError):
+        module.publish([], forecast, {})
+    assert forecast.fired == {} and forecast.unshown()
+    del lattice.fail["/entities"]
+    module.publish([], forecast, {})
+    assert list(forecast.fired) == [alert["key"]] and not forecast.unshown()
+
+
+def test_a_cleared_alert_takes_its_minimum_down_and_a_later_one_replaces_it(bridge):
+    module, lattice = bridge
+    forecast, at_risk = module.Forecast(), sla()
+    forecast.alert([at_risk])
+    module.publish([], forecast, {})
+    forecast.alert([sla(cleared=True, key=at_risk["key"] + ":cleared")])
+    module.publish([], forecast, {})
+    module.publish([], forecast, {})
+    assert [e["isLive"] for e in minimum_entities(module, lattice, at_risk)] == [True, False]
+    assert forecast.minimums == {}
+
+
+def test_a_missed_minimum_stays_a_day_and_an_at_risk_one_until_its_period_ends(bridge):
+    module, _ = bridge
+    missed = sla("minimum_missed")
+    assert module.minimum_until(missed) == NOW + timedelta(days=1)
+    assert module.minimum_until(sla()) == NOW + timedelta(days=6)
+    # One without its times is shown a day from now, never forever.
+    assert module.minimum_until({"key": "k", "kind": "minimum_at_risk"}) > NOW

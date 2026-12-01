@@ -8,7 +8,10 @@ Constellation is the judgment; Lattice is the taskable antenna and the common op
           and daily capacity; it carries a rain-fade alert, and its station a hazard, while a swap
           is advised for one of them; each listed pass is also its own short-lived line along its
           ground track that expires at LOS. Satellites with an element set carry their orbit.
-          Everything is labelled a forecast, never a scheduled contact.
+          Everything is labelled a forecast, never a scheduled contact. Each contract-minimum
+          (SLA) alert, its own feed entry, is an asset entity per minimum and period carrying a
+          caution (at risk) or a warning (missed), until its period ends, it clears, or a day
+          after a miss; an alert counts as fired only once Lattice took it, once per alert key.
     act   Each antenna is a taskable agent for ReservePass. When an operator tasks one, the bridge
           looks up Constellation's forecast for that satellite on that antenna and:
             ALLOW  expected GB at or above the floor -> STATUS_DONE_OK, outcome
@@ -134,6 +137,9 @@ PUBLISH_COVERAGE = os.environ.get("PUBLISH_COVERAGE", "false").lower() == "true"
 FORECAST_COLOR = {"red": 155, "green": 93, "blue": 229, "alpha": 1}
 # Days of capacity an antenna lists.
 CAPACITY_DAYS = 2
+# How long a missed contract minimum stays on the picture after it is raised; an at-risk one stays
+# until its period ends or it clears.
+MISSED_SHOWN = timedelta(days=1)
 # The radius drawn for a forecast rain cell at a station: where the fade is, not how far it reaches.
 RAIN_RADIUS_M = 20_000.0
 EARTH_RADIUS_KM = 6378.137
@@ -297,7 +303,21 @@ class Forecast:
         self.modcod: dict[str, dict[str, dict[str, Any]]] = {}
         # Approvals already reported carried out, by decision: each run enforces them again.
         self.acted: dict[str, str] = {}
+        # SLA alerts: the latest per minimum and period (results.sla_incident), and every alert
+        # key Lattice took (results.unfired).
+        self.minimums: dict[str, dict[str, Any]] = {}
+        self.fired: dict[str, str] = {}
         self.lock = threading.Lock()
+
+    def alert(self, alerts: list[dict[str, Any]]) -> None:
+        """Keeps the SLA alerts not shown before, each replacing its incident's last."""
+        with self.lock:
+            for alert in results.unfired(alerts, self.fired):
+                self.minimums[results.sla_incident(alert)] = alert
+
+    def unshown(self) -> bool:
+        with self.lock:
+            return any(a["key"] not in self.fired for a in self.minimums.values())
 
     def take(
         self, items: list[dict[str, Any]], mapping: dict[str, Any], run: dict[str, Any]
@@ -415,6 +435,8 @@ class Forecast:
                 "capacity": {a: live(days) for a, days in self.capacity.items()},
                 "modcod": {a: live(plans) for a, plans in self.modcod.items()},
                 "acted": dict(self.acted),
+                "minimums": dict(self.minimums),
+                "fired": dict(self.fired),
             }
 
     def restore(self, saved: dict[str, Any]) -> None:
@@ -423,6 +445,7 @@ class Forecast:
             # A state file from before held swaps were kept has none.
             self.held = saved.get("held", {})
             self.acted = saved.get("acted", {})
+            self.minimums, self.fired = saved.get("minimums", {}), saved.get("fired", {})
             self.capacity, self.modcod = saved["capacity"], saved["modcod"]
             self.mappings = {a: m or FALLBACK for a, m in saved["mappings"].items()}
 
@@ -569,6 +592,47 @@ def _swap_alert(s: dict[str, Any]) -> dict[str, Any]:
         "description": f"Forecast rain-fade risk for {head}: {results.advice(s)}",
         "level": "ALERT_LEVEL_CAUTION",
         "activeConditions": [{"conditionCode": "SWAP_ADVISED", "description": results.advice(s)}],
+    }
+
+
+def minimum_until(alert: dict[str, Any]) -> datetime:
+    """Until when an SLA alert is shown: an at-risk one to its period's end, a missed one
+    MISSED_SHOWN past when it was raised."""
+    end = results.parse_time(results.sla_field(alert, "period", "end"))
+    if alert["kind"] == "minimum_at_risk" and end:
+        return end
+    return (results.parse_time(alert.get("raised_at")) or results.now()) + MISSED_SHOWN
+
+
+def minimum_entity(alert: dict[str, Any], now: datetime, live: bool = True) -> dict[str, Any]:
+    """An SLA alert as an asset entity of its minimum and period, the alert on it in the API's
+    own words and numbers: a caution at risk, a warning missed, none once cleared."""
+    v = results.sla_values(alert)
+    missed = v["kind"] == "minimum_missed"
+    scope = (v["satellite"] or "satellite") + (f" {v['band']}-band" if v["band"] else "")
+    text = results.sla_text(alert)
+    short = f"short by {v['shortfall']:g} {v['unit'] or ''}".strip() if v["shortfall"] is not None else text
+    code = "MINIMUM_MISSED" if missed else "MINIMUM_AT_RISK"
+    return {
+        **_asset(now, f"Constellation contract minimum · {scope}", "Constellation Contract Minimum"),
+        "entityId": str(uuid.uuid5(NAMESPACE, f"minimum|{results.sla_incident(alert)}")),
+        "isLive": live,
+        "description": text,
+        "health": {
+            "connectionStatus": "CONNECTION_STATUS_ONLINE",
+            "healthStatus": "HEALTH_STATUS_HEALTHY",
+            "updateTime": iso(now),
+            "activeAlerts": []
+            if v["cleared"] or not live
+            else [
+                {
+                    "alertCode": f"CONSTELLATION_{code}",
+                    "description": text,
+                    "level": "ALERT_LEVEL_WARNING" if missed else "ALERT_LEVEL_CAUTION",
+                    "activeConditions": [{"conditionCode": code, "description": short}],
+                }
+            ],
+        },
     }
 
 
@@ -1140,6 +1204,19 @@ def publish(
                 listed[f"rain|{s['entity']['id']}"] = s
                 count += 1
     count += publish_satellites(satellites or [], now)
+    with forecast.lock:
+        minimums = dict(forecast.minimums)
+    for incident, alert in minimums.items():
+        # Cleared or over: taken down once (isLive false), then forgotten.
+        live = alert.get("cleared") is not True and now < minimum_until(alert)
+        lattice("PUT", "/entities", minimum_entity(alert, now, live))
+        count += 1
+        with forecast.lock:
+            if alert["key"] not in forecast.fired:
+                forecast.fired[alert["key"]] = results.fired_until(alert)
+                log(f"shown in Lattice: {results.sla_text(alert)}")
+            if not live and forecast.minimums.get(incident) is alert:
+                del forecast.minimums[incident]
     for key, p in shown.items():
         if key not in listed and when(p["until"]) > now:
             # isLive false on a live entity is Lattice's delete.
@@ -1466,6 +1543,8 @@ def deliver(
     output's mapping, outside `fleet` (the network config's antennas) or with advisories off, is
     refused with why."""
     used = refused = malformed = acted = 0
+    # An SLA alert entry is no run: kept to show at the next publish, never reported.
+    forecast.alert(results.sla_alerts(entry["otlp"], CONSUMER, log))
     for resource, found in results.unpack(entry["otlp"], CONSUMER, log):
         if resource.get("constellation.system") != "lattice":
             warn(
@@ -1691,7 +1770,7 @@ def main() -> None:
             if page["entries"]:
                 continue
             try:
-                if unpublished or time.time() - published > PUBLISH_S:
+                if unpublished or forecast.unshown() or time.time() - published > PUBLISH_S:
                     count = publish(stations, forecast, shown, satellites)
                     published = time.time()
                     for done, applied, said in unpublished:

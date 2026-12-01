@@ -20,6 +20,10 @@ target's packets (targets/CONSTELLATION/cmd_tlm/tlm.txt):
     CAPACITY          one day's capacity across the antennas, and the tightest
     MODCOD            the next pass's MODCOD plan
     RUN               the latest workflow run received, of any kind
+    MINIMUM           the latest contract-minimum (SLA) alert, its own feed entry: at risk,
+                      missed or cleared (LEVEL goes yellow, then red), its scope, period and
+                      numbers as the API sent them; each also a line in COSMOS's log messages
+                      (a warning at risk or missed), once per alert key
 
 A packet is injected only once a run of its kind has arrived; HELD once a swap run has.
 
@@ -155,6 +159,16 @@ STRING_BYTES = {
     "RUN_ID": 64,
     "ITEM_ID": 64,
     "RECEIVED": 32,
+    "KIND": 32,
+    "BAND": 8,
+    "PERIOD": 16,
+    "PERIOD_START": 32,
+    "PERIOD_END": 32,
+    "MEASURE": 16,
+    "UNIT": 16,
+    "EVIDENCE": 256,
+    "MINIMUM_ID": 32,
+    "RAISED": 32,
 }
 
 
@@ -561,6 +575,32 @@ def held_packet(waiting: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
     }
 
 
+def minimum_packet(alert: dict[str, Any]) -> dict[str, Any]:
+    """MINIMUM's values for one SLA alert, its numbers as the API sent them: an amount it lacks
+    (the forecast of a missed minimum, what an at-risk one delivered) is 0, as KIND says."""
+    v = results.sla_values(alert)
+    return {
+        "LEVEL": 2 if v["kind"] == "minimum_missed" else 0 if v["cleared"] else 1,
+        "KIND": v["kind"],
+        "SATELLITE": v["satellite"] or "",
+        "BAND": v["band"] or "",
+        "PERIOD": v["period"] or "",
+        "PERIOD_START": _minute(v["period_start"]),
+        "PERIOD_END": _minute(v["period_end"]),
+        "MEASURE": v["measure"] or "",
+        "UNIT": v["unit"] or "",
+        "TARGET": v["target"] or 0.0,
+        "FORECAST": v["forecast"] or 0.0,
+        "DELIVERED": v["delivered"] or 0.0,
+        "SHORTFALL": v["shortfall"] or 0.0,
+        "DEADLINE": _minute(v["deadline"]),
+        "EVIDENCE": v["evidence"] or "",
+        "MINIMUM_ID": v["minimum_id"] or "",
+        "RUN_ID": v["run_id"] or "",
+        "RAISED": _minute(v["raised_at"]),
+    }
+
+
 def packets(
     passes: list[dict[str, Any]],
     swaps: list[dict[str, Any]],
@@ -670,6 +710,19 @@ class Forecast:
         # (GET /predictions/actions), for HELD.
         self.swap_workflows: list[str] = []
         self.waiting: list[dict[str, Any]] = []
+        # The latest SLA alert's MINIMUM values, and every alert key shown (results.unfired).
+        self.minimum_alert: dict[str, Any] | None = None
+        self.fired: dict[str, str] = {}
+
+    def alert(self, alert: dict[str, Any]) -> None:
+        """Shows an SLA alert in MINIMUM and says it in COSMOS's log messages; it counts as
+        fired (fire()) only once the packet is injected."""
+        self.minimum_alert = minimum_packet(alert)
+        log(f"{results.sla_level(alert)}: {results.sla_text(alert)}", warn=not alert.get("cleared"))
+
+    def fire(self, alerts: list[dict[str, Any]]) -> None:
+        for alert in alerts:
+            self.fired[alert["key"]] = results.fired_until(alert)
 
     def take(
         self,
@@ -737,6 +790,8 @@ class Forecast:
             out["MODCOD"] = modcod_packet(self.plans, now) or NO_MODCOD
         if self.run:
             out["RUN"] = self.run
+        if self.minimum_alert is not None:
+            out["MINIMUM"] = self.minimum_alert
         for packet, values in out.items():
             inject(packet, fit(values))
         return len(out)
@@ -1198,7 +1253,7 @@ def main() -> None:
         not only with runs."""
         nonlocal refreshed
         while seconds > 0:
-            if time.time() - refreshed > REFRESH_S and forecast.run:
+            if time.time() - refreshed > REFRESH_S and (forecast.run or forecast.minimum_alert):
                 try:
                     forecast.publish(datetime.now(UTC))
                     refreshed = time.time()
@@ -1255,6 +1310,13 @@ def main() -> None:
                 log(lost, warn=True)
             for entry in page["entries"]:
                 entry = results.whole(entry, lambda c, n: results.rest_of_run(call, consumer, c, n))
+                # An SLA alert entry is no run: shown, never reported.
+                alerts = results.unfired(results.sla_alerts(entry["otlp"], consumer, log), forecast.fired)
+                if alerts:
+                    for alert in alerts:
+                        forecast.alert(alert)
+                    forecast.publish(datetime.now(UTC))
+                    forecast.fire(alerts)
                 parts = results.unpack(entry["otlp"], consumer, log)
                 if not parts:
                     cursor = entry["cursor"]

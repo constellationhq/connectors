@@ -36,13 +36,16 @@ const attributes = (kvs: { key: string; value: Record<string, unknown> }[] = [])
 
 /**
  * An entry's parts: each resourceLogs whose constellation.connection is `consumer` (every one when
- * no consumer is given). A part in an item shape this client does not read is skipped and logged.
+ * no consumer is given), never an SLA alert's. A part in an item shape this client does not read is
+ * skipped and logged.
  */
 export function unpack(entry: RawResultsEntry, consumer: string | undefined, log: (m: string) => void): ResultsPart[] {
   const parts: ResultsPart[] = [];
   for (const logs of entry.otlp.resourceLogs) {
     const resource = attributes(logs.resource?.attributes);
     if (consumer && resource["constellation.connection"] !== consumer) continue;
+    // A contract-minimum (SLA) alert is its own entry, never a run: nothing to apply or report.
+    if (resource["constellation.kind"] === "sla_alert") continue;
     const records = (logs.scopeLogs ?? []).flatMap((s) => s.logRecords ?? []);
     const newer = new Set(records.map((r) => attributes(r.attributes)["constellation.schema"]));
     newer.delete(SCHEMA);

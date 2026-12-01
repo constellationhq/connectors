@@ -743,3 +743,95 @@ def test_the_ledger_says_where_the_pass_comes_from(tmp_path):
         "console.log(JSON.stringify(VIEWS.ledger(run, items, 'p1')))"
     )
     assert "Source: a continuous slot of one UTC day" in _node(tmp_path, script)
+
+
+# --- contract-minimum (SLA) alerts ------------------------------------------------------------
+
+
+def alert_entry(cursor: str, *alerts: dict, connection: str = "openmct") -> dict:
+    return {"cursor": cursor, "otlp": api.sla_otlp(list(alerts), connection)}
+
+
+def sla(kind: str = "minimum_at_risk", **fields) -> dict:
+    """An SLA alert in a period running until 2099, so it is open."""
+    alert = api.sla_alert(kind, **fields)
+    return {**alert, "period": {**alert["period"], "end": "2099-01-01T00:00:00+00:00"}, **fields}
+
+
+def loaded_alerts(tmp_path, entries: list[dict]) -> dict:
+    """What the API source's loader answers for alerts.json and index.json over `entries`."""
+    script = f"""
+import {{ feedLoader }} from './plugin.mjs';
+const entries = {json.dumps(entries)};
+const fetchFn = async (url) => {{
+  const q = Object.fromEntries(new URL(url).searchParams);
+  const found = q.cursor ? entries.filter((e) => e.cursor === q.cursor) : entries.filter((e) => e.cursor > q.after).slice(0, Number(q.limit));
+  const body = q.cursor ? found[0] : {{ entries: found, next: found.at(-1)?.cursor ?? q.after }};
+  return {{ ok: true, status: 200, json: async () => body }};
+}};
+const load = feedLoader({{ token: 'ro', fetchFn }});
+const alerts = await load('alerts.json');
+const index = await load('index.json');
+console.log(JSON.stringify({{ alerts: alerts.alerts, index: index.workflows.map((w) => w.workflow) }}));
+"""
+    return _node(tmp_path, script)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_the_api_source_lists_open_sla_alerts_newest_per_minimum_and_period(tmp_path):
+    at_risk, again = sla(), sla(key="again", shortfall=12.0)
+    missed = sla("minimum_missed", minimum_id="min_other")
+    cleared = sla(minimum_id="min_cleared", key="to-clear")
+    entries = [
+        feed_entry("c1#r1", "w", "openmct", passes(1, 5.0)),
+        alert_entry("c2#s2", at_risk, cleared),
+        alert_entry("c3#s3", again, missed, connection="other"),
+        alert_entry("c4#s4", missed, {**cleared, "key": "gone", "cleared": True}),
+        # Ended: an at-risk alert whose period is over is no longer open.
+        alert_entry("c5#s5", api.sla_alert(minimum_id="min_old")),
+        # Not one this plugin reads: skipped.
+        alert_entry("c6#s6", {**sla(minimum_id="min_new"), "kind": "minimum_exceeded"}),
+    ]
+    got = loaded_alerts(tmp_path, entries)
+    assert [a["key"] for a in got["alerts"]] == [at_risk["key"], missed["key"]]
+    assert got["alerts"][0]["shortfall"] == 19.5 and got["index"] == ["w"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_an_sla_alert_reads_in_the_apis_words_and_numbers(tmp_path):
+    alert = sla("minimum_missed")
+    script = (
+        "import { alertText, alertDetail } from './plugin.mjs';"
+        f"const a = {json.dumps(alert)};"
+        "console.log(JSON.stringify([alertText(a), alertDetail(a), alertText({ key: 'k', kind: 'minimum_at_risk' }), alertDetail({ key: 'k', kind: 'minimum_missed' })]))"
+    )
+    text, detail, bare, empty = _node(tmp_path, script)
+    assert text == results_text(alert)
+    assert "minimum 100 GB" in detail and "delivered 70.25 GB" in detail and "short by 29.75 GB" in detail
+    assert "forecast" not in detail and "passes pass_a, pass_b" in detail
+    assert bare == "a satellite: contract minimum at risk" and empty == ""
+
+
+def results_text(alert: dict) -> str:
+    from constellation_space import results
+
+    return results.sla_text(alert)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+@pytest.mark.parametrize("source, listed", [("api", True), ("yamcs", False)])
+def test_the_alerts_object_is_in_the_tree_only_when_reading_the_api(tmp_path, source, listed):
+    script = (
+        "import ConstellationForecast from './plugin.mjs';"
+        + fake_openmct(["PlanLayout", "Timeline"], ["plan", "time-strip"]).replace(
+            "objects: { addRoot() {}, addProvider() {} }",
+            "objects: { addRoot() {}, addProvider(ns, p) { globalThis.provider = p; } }",
+        )
+        + "globalThis.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });"
+        + f"ConstellationForecast({{ source: '{source}', token: 'ro', yamcsUrl: 'http://y.test' }})(openmct);"
+        "const root = await provider.get({ namespace: 'constellation', key: 'root' });"
+        "const alerts = await provider.get({ namespace: 'constellation', key: 'alerts' });"
+        "console.log(JSON.stringify([root.composition.map((i) => i.key), alerts?.type ?? null]))"
+    )
+    keys, kind = _node(tmp_path, script)
+    assert ("alerts" in keys) is listed and kind == ("constellation.alerts" if listed else None)

@@ -39,6 +39,9 @@ type Entry struct {
 	Window    [2]string        `json:"window"`
 	Schema    string           `json:"schema,omitempty"`
 	Items     []map[string]any `json:"items"`
+	// Alert makes the entry a contract-minimum (SLA) alert, the feed's own entry, never a run:
+	// a bridge reads on past it and never reports it. RunID then only names its cursor.
+	Alert map[string]any `json:"alert,omitempty"`
 }
 
 // Cursor is the entry's feed cursor: when it was published, then its run.
@@ -412,14 +415,33 @@ func (m *Mock) encode(e Entry, consumer string) results.OTLP {
 	for k, v := range m.Settings {
 		settings[k] = v
 	}
+	published, _ := time.Parse("20060102T150405.000000", e.Published)
+	nanos := strconv.FormatInt(published.UnixNano(), 10)
+	if e.Alert != nil {
+		var logs results.ResourceLogs
+		logs.Resource.Attributes = attributes([][2]any{
+			{"constellation.tenant", "demo"}, {"constellation.connection", connection},
+			{"constellation.kind", "sla_alert"},
+		})
+		severity, _ := e.Alert["severity"].(string)
+		logs.ScopeLogs = []results.ScopeLogs{{Scope: map[string]any{"name": "constellation.sla"}, LogRecords: []results.LogRecord{{
+			TimeUnixNano: nanos, ObservedTimeUnixNano: nanos,
+			SeverityNumber: map[string]int{"info": 9, "warning": 13, "critical": 17}[severity],
+			SeverityText:   strings.ToUpper(severity),
+			Body:           anyValue(e.Alert),
+			Attributes: attributes([][2]any{
+				{"constellation.schema", "constellation.sla_alert/v1"},
+				{"constellation.alert.kind", e.Alert["kind"]}, {"constellation.alert.key", e.Alert["key"]},
+			}),
+		}}}}
+		return results.OTLP{ResourceLogs: []results.ResourceLogs{logs}}
+	}
 	output, _ := json.Marshal(map[string]any{"connection": connection, "system": "custom", "mapping_version": 2,
 		"mapping": map[string]any{"system": "custom", "settings": settings}, "tokens": map[string]any{}})
 	schema := e.Schema
 	if schema == "" {
 		schema = results.Schema
 	}
-	published, _ := time.Parse("20060102T150405.000000", e.Published)
-	nanos := strconv.FormatInt(published.UnixNano(), 10)
 	var version any
 	if len(e.Items) > 0 {
 		version = e.Items[0]["workflow_version"]

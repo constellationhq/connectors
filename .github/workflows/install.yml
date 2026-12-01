@@ -66,6 +66,13 @@ jobs:
           curl -sf localhost:8090/api/processors/simulator/realtime/parameters/ConstellationForecast/next_pass_expected_gb_p50 \
             | jq -e '.engValue.floatValue == 10'
           curl -sf localhost:8080/_calls | jq -e 'any(.[]; . == ["POST", "/predictions/feed/deliveries"])'
+          # The contract-minimum alert after the run: its parameters and one WARNING event.
+          p=localhost:8090/api/processors/simulator/realtime/parameters/ConstellationForecast
+          timeout 60 sh -c "until curl -sf $p/minimum_shortfall | jq -e '.engValue.floatValue == 19.5' > /dev/null; do sleep 2; done"
+          curl -sf "$p/minimum_kind" | jq -e '.engValue.stringValue == "minimum_at_risk"'
+          curl -sf "$p/minimum_amount" | jq -e '.engValue.floatValue == 80.5'
+          curl -sf 'localhost:8090/api/archive/simulator/events?limit=100' \
+            | jq -e '[.events[] | select(.type == "minimum_at_risk" and .severity == "WARNING")] | length == 1'
           tl="localhost:8090/api/timeline/simulator/items?source=rdb&limit=1000&start=$(date -u +%FT%TZ)&stop=$(date -u -d '+1 day' +%FT%TZ)"
           curl -sf "$tl" | jq -e '[.items[] | select(.name == "withdrawn")] == [] and ([.items[] | select(.tags | index("ops"))] | length) == 600'
       - if: failure()
@@ -99,6 +106,7 @@ jobs:
           }
           start
           timeout 120 sh -c 'until docker logs lattice 2>&1 | grep -q "published"; do sleep 2; done'
+          timeout 60 sh -c 'until docker logs lattice 2>&1 | grep -q "shown in Lattice: Sat One X-band"; do sleep 2; done'
           docker logs lattice 2>&1 | grep -F "MIN_GB=0 (default), MAX_FORECAST_AGE_S=21600 (default)"
           curl -sf localhost:8080/_calls | jq -e 'any(.[]; . == ["PUT", "/api/v1/entities"])'
           docker exec lattice test -f /var/lib/constellation/heartbeat
@@ -108,6 +116,8 @@ jobs:
           timeout 60 sh -c 'until docker logs lattice 2>&1 | grep -q "listening for tasks"; do sleep 2; done'
           docker logs lattice 2>&1 | grep -F "resuming the feed after"
           if docker logs lattice 2>&1 | grep -q "first start"; then exit 1; fi
+          # The alert was shown once, before the restart: never again.
+          [ "$(docker logs lattice 2>&1 | grep -c "shown in Lattice")" = 0 ]
           sleep 6
           [ "$(reported)" = "$before" ]
       - if: failure()
@@ -265,6 +275,8 @@ jobs:
           seen "NEXT_PASS EXPECTED_GB_P50" '.result == 10'
           seen "NEXT_24H PASSES" '.result == 1'
           seen "RUN WORKFLOW" '.result == "pass-yield"'
+          seen "MINIMUM SHORTFALL" '.result == 19.5'
+          seen "MINIMUM LEVEL" '.result == "AT_RISK"'
           # The plugin's Telemetry Viewer screen is listed.
           curl -sf 'localhost:2900/openc3-api/screens?scope=DEFAULT' -H "Authorization: $COSMOS_TOKEN" \
             | jq -e 'index("CONSTELLATION/screens/forecast.txt")'

@@ -446,3 +446,71 @@ def test_a_failed_totals_read_is_logged_and_shows_nothing():
 
     assert results.run_totals(down, "run_1", said.append) is None
     assert said == ["could not read the totals of run run_1 (OSError: unreachable): showing none"]
+
+
+# --- contract-minimum (SLA) alerts ------------------------------------------------------------
+
+
+def test_sla_alerts_are_read_for_this_connection_only_and_never_taken_for_a_run():
+    otlp = api.sla_otlp([api.sla_alert()], "yamcs-bridge")
+    otlp["resourceLogs"] += api.sla_otlp([api.sla_alert("minimum_missed")], "other")["resourceLogs"]
+    said = []
+    (alert,) = results.sla_alerts(otlp, "yamcs-bridge", said.append)
+    # As every item body: a null field is left out.
+    assert alert == {k: v for k, v in api.sla_alert().items() if v is not None}
+    # Not a run: unpack leaves it alone, and says nothing of a shape it does not read.
+    assert results.unpack(otlp, "yamcs-bridge", said.append) == [] and said == []
+
+
+def test_an_sla_alert_in_another_shape_or_without_a_key_or_known_kind_is_skipped_and_said():
+    alerts = [
+        api.sla_alert(schema="constellation.sla_alert/v2"),
+        api.sla_alert(key=None),
+        api.sla_alert(kind="minimum_exceeded"),
+        api.sla_alert("minimum_missed"),
+    ]
+    said = []
+    found = results.sla_alerts(api.sla_otlp(alerts, "c"), "c", said.append)
+    assert [a["kind"] for a in found] == ["minimum_missed"] and len(said) == 3
+    assert "constellation.sla_alert/v2" in said[0] and "minimum_exceeded" in said[2]
+
+
+def test_an_sla_alert_with_only_its_key_and_kind_reads_with_nothing_else_made_up():
+    bare = {"key": "k", "kind": "minimum_missed"}
+    values = results.sla_values(bare)
+    assert values["kind"] == "minimum_missed" and values["key"] == "k"
+    assert all(values[k] is None for k in ("target", "forecast", "shortfall", "satellite", "period"))
+    assert results.sla_level(bare) == "CRITICAL"
+    assert results.sla_text(bare) == "a satellite: contract minimum missed"
+    assert results.sla_values({**bare, "scope": "x", "period": [1], "target": "100"})["target"] is None
+
+
+def test_an_sla_alerts_numbers_are_the_apis_never_recomputed():
+    values = results.sla_values(api.sla_alert())
+    assert (values["target"], values["forecast"], values["shortfall"]) == (100.0, 80.5, 19.5)
+    assert values["delivered"] is None and values["evidence"] == "pass_a, pass_b"
+    assert results.sla_text(api.sla_alert()) == (
+        "Sat One X-band: forecast 19.5 GB short of its weekly minimum. Forecast 80.5 GB against a"
+        " minimum of 100 GB for the period from 2026-11-02 00:00Z."
+    )
+
+
+def test_sla_levels_are_warning_at_risk_critical_missed_and_info_cleared():
+    assert results.sla_level(api.sla_alert()) == "WARNING"
+    assert results.sla_level(api.sla_alert("minimum_missed")) == "CRITICAL"
+    assert results.sla_level(api.sla_alert(cleared=True)) == "INFO"
+
+
+def test_each_alert_key_fires_once_and_is_forgotten_a_week_after_its_period(monkeypatch):
+    monkeypatch.setattr(results, "now", lambda: datetime(2026, 11, 5, tzinfo=UTC))
+    at_risk, missed = api.sla_alert(), api.sla_alert("minimum_missed")
+    fired: dict[str, str] = {}
+    assert results.unfired([at_risk, at_risk, missed], fired) == [at_risk, missed]
+    fired[at_risk["key"]] = results.fired_until(at_risk)
+    assert fired[at_risk["key"]] == "2026-11-16T00:00:00+00:00"
+    assert results.unfired([at_risk, missed], fired) == [missed]
+    # A re-fire of the same period (another run) is another key, so it fires.
+    again = api.sla_alert(key=at_risk["key"].replace("run_1", "run_2"))
+    assert results.unfired([again], fired) == [again]
+    monkeypatch.setattr(results, "now", lambda: datetime(2026, 11, 17, tzinfo=UTC))
+    assert results.unfired([], fired) == [] and fired == {}
