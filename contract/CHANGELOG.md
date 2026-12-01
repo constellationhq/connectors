@@ -6,6 +6,39 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 3.3.0
+
+- added `endpoint DELETE /predictions/contract-minimums/{minimum_id}`
+- added `endpoint GET /predictions/contract-minimums`
+- added `endpoint POST /predictions/contract-minimums`
+- added `endpoint PUT /predictions/contract-minimums/{minimum_id}`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/band/anyOf/0 "Ka"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/band/anyOf/0 "S"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/band/anyOf/0 "X"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/measure "contacts"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/measure "gb_delivered"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/measure "minutes"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/period "day"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/period "month"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/period "week"`
+- added `field openapi.json/components/schemas/MinimumBody/properties/band`
+- added `field openapi.json/components/schemas/MinimumBody/properties/measure`
+- added `field openapi.json/components/schemas/MinimumBody/properties/period`
+- added `field openapi.json/components/schemas/MinimumBody/properties/satellite_id`
+- added `field openapi.json/components/schemas/MinimumBody/properties/target`
+
+## 3.2.0
+
+- added `enum openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/mount_type "phased_array"`
+- added `enum openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/tracking_mode "autotrack"`
+- added `enum openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/tracking_mode "electronic_track"`
+- added `enum openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/tracking_mode "program_track"`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/boresight_elevation_deg`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/keyhole_elevation_deg`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/tracking_mode`
+-                                "description": "The antenna's axes: az_el, x_y, or az_el_xel for azimuth, elevation and cross-elevation.",
+-                                  "az_el_xel"
+
 ## 3.1.0
 
 - added `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 1`
