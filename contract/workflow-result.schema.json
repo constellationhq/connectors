@@ -19,6 +19,27 @@
           "description": "A swap is advice on the customer's own contact plan. Known values: add (book the backup and keep the original), move (book the backup and release the original). Read any other value as add.",
           "title": "Action"
         },
+        "counted": {
+          "description": "Whether the swap counts in a run's recovery totals: only a backup the fleet's plan does not fly (a ground network pass nobody booked) recovers GB.",
+          "title": "Counted",
+          "type": "boolean"
+        },
+        "counted_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "no_plan_on_file",
+                "approved"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Why a swap is not counted, present only when counted is false. Known values: no_plan_on_file (the backup is on the fleet's own antenna, and os holds no contact plan for it, so it may fly and be counted already), approved (the swap was approved, so the backup is in the plan).",
+          "title": "Counted Reason"
+        },
         "deadline": {
           "description": "Decide by: the cancel lead before the original's AOS, or for a move off a held booking the earlier of that and its cancel deadline.",
           "format": "date-time",
@@ -79,6 +100,11 @@
           ],
           "description": "Why a swap advises its action. Known values: adds_capacity (add), overlap (the two passes use one radio at once), paid_booking (the original is a held booking still worth releasing), original_empty (the original delivers about nothing).",
           "title": "Reason"
+        },
+        "recovered_gb": {
+          "description": "What the swap adds to a run's recovery total: gain_gb, at most what the weather takes from the original, and 0 when not counted. Sum this, never gain_gb.",
+          "title": "Recovered Gb",
+          "type": "number"
         },
         "to": {
           "anyOf": [

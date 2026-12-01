@@ -57,6 +57,7 @@
               "anyOf": [
                 {
                   "exclusiveMinimum": 0,
+                  "maximum": 300.0,
                   "type": "number"
                 },
                 {
@@ -233,6 +234,7 @@
           "type": "array"
         },
         "step_s": {
+          "maximum": 3600,
           "minimum": 1,
           "type": "integer"
         },
@@ -294,8 +296,12 @@
           "type": "string"
         },
         "horizon_minutes": {
-          "description": "Forecast horizon. Omit to let the model choose.",
-          "minimum": 1,
+          "description": "snr with link_ids: the forecast horizon, 1, 3 or 5 minutes. Omit to let the model choose.",
+          "enum": [
+            1,
+            3,
+            5
+          ],
           "type": "integer"
         },
         "link_ids": {

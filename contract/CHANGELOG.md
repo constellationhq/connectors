@@ -6,6 +6,89 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 3.1.0
+
+- added `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 1`
+- added `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 3`
+- added `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 5`
+- added `enum workflow-result.schema.json/properties/action/properties/counted_reason/anyOf/0 "approved"`
+- added `enum workflow-result.schema.json/properties/action/properties/counted_reason/anyOf/0 "no_plan_on_file"`
+- added `field workflow-result.schema.json/properties/action/properties/counted`
+- added `field workflow-result.schema.json/properties/action/properties/counted_reason`
+- added `field workflow-result.schema.json/properties/action/properties/recovered_gb`
+-        "description": "Catalog ground stations, one per id with their receive bands, by id; with near, those\nwith coordinates within within_km, nearest first.",
+-            "description": "Missing, invalid, or retired query parameter."
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-        "description": "The actions the workflow's current run holds for approval, each pending, approved,\nrejected, expired, superseded (the action predates gain_gb, so its gain is gross; it cannot\nbe approved), or unavailable (it books a slot on a ground network link since deleted, so it\ncannot be approved). A run holds an action when a policy step in approve mode follows the\nstep that suggested it. Only the newest run that delivered is listed, never a test run. A\ndecision belongs to the action, not the run: when the next run suggests the same action on\nthe same pass, it is listed as it was decided.",
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-            "description": "The key lacks the scope, is a test key (live_key_required), or the plan does not include the feature (plan_required names the plan that does)."
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          },
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          "400": {
+-            "description": "The body is not UTF-8 text."
+-          },
+-          "description": "Forecast horizon. Omit to let the model choose.",
+-          "minimum": 1,
+
 ## 3.0.0
 
 - added `field mcp-tools.json/create_scenario/inputSchema/properties/fades/additionalProperties/items/properties/rain_mm_h`
