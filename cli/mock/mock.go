@@ -49,7 +49,7 @@ type Scenario struct {
 	Entries []Entry `json:"entries"`
 }
 
-// Demo is the demo fleet's scenario: NOAA-20 (norad-43013) passes over NASA Fairbanks, a run
+// Demo is the mock's sample scenario: NOAA-20 (norad-43013) passes over NASA Fairbanks, a run
 // in an item shape newer than bridges read, and Ka-band rain-fade swap runs on the
 // geostationary satellites with an action in every state (advice, pending, approved, rejected
 // and a status bridges do not know), the run published again once one is approved, and a later

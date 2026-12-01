@@ -506,7 +506,7 @@ func (b *Bridge) applyPart(cursor string, n int, part Part) error {
 
 // report tells Constellation what the run at `cursor` became in the system and what became of
 // each approval in it. When Constellation refuses the outcomes (409: a decision changed, or one
-// was declined or approved on the demo fleet and never sent; 422: an API from before outcomes),
+// was declined and never sent; 422: an API from before outcomes),
 // they are logged and dropped, and the delivery is sent without them.
 func (b *Bridge) report(cursor, runID string, applied map[string]int, outcomes []Outcome) error {
 	body := map[string]any{"consumer": b.Consumer(), "run_id": runID, "cursor": cursor, "applied": applied, "target": b.title()}
@@ -528,7 +528,7 @@ func (b *Bridge) report(cursor, runID string, applied map[string]int, outcomes [
 	_ = json.Unmarshal(apiErr.Body, &answer)
 	code := answer.Detail.Error
 	why := map[string]string{
-		"action_not_sent":  "one was declined or approved on the demo fleet, so never sent",
+		"action_not_sent":  "one was declined, so never sent",
 		"unknown_decision": "a decision on one changed after this run",
 	}[code]
 	if why == "" && apiErr.Status == 422 {

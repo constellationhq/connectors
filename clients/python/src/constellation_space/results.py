@@ -599,7 +599,7 @@ def report(
             raise
         error = _detail(getattr(exc, "body", b"") or b"").get("error")
         why = {
-            "action_not_sent": "one was declined or approved on the demo fleet, so never sent",
+            "action_not_sent": "one was declined, so never sent",
             "unknown_decision": "a decision on one changed after this run",
         }.get(error, "this API does not take outcomes" if status == 422 else "it refused them")
         log(

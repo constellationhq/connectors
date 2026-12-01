@@ -32,7 +32,7 @@ and the CLI are the quicker path:
     pip install constellation-space                 # Python: constellation_space
     npm install @constellationspace/client          # TypeScript
     constellation bridge new my-bridge --lang python   # or ts, go
-    constellation mock                              # a demo fleet on localhost:7070
+    constellation mock                              # sample runs on localhost:7070
     constellation conformance -- python bridge.py   # 22 checks against the mock
     constellation results tail                      # print runs as they arrive
 

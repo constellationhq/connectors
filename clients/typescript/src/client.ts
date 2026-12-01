@@ -233,7 +233,7 @@ export class Client {
   /**
    * Tells Constellation what the run at `cursor` became in the system, shown in Constellation, and
    * what became of each approved action in it (`actions`). When Constellation refuses the outcomes
-   * (409: a decision changed, or one was declined or approved on the demo fleet and never sent;
+   * (409: a decision changed, or one was declined and never sent;
    * 422: an API from before outcomes), they are logged and dropped, and the delivery is sent
    * without them.
    */
@@ -253,7 +253,7 @@ export class Client {
       if (status !== 409 && status !== 422) throw error;
       const why =
         code === "action_not_sent"
-          ? "one was declined or approved on the demo fleet, so never sent"
+          ? "one was declined, so never sent"
           : code === "unknown_decision"
             ? "a decision on one changed after this run"
             : status === 422

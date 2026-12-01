@@ -542,7 +542,7 @@ func TestAnApprovalSeenAgainIsNeitherActedOnNorReportedAgain(t *testing.T) {
 	}
 }
 
-func TestOutcomesOnADeclinedOrDemoDecisionAreDroppedOnceAndTheDeliveryStillSent(t *testing.T) {
+func TestOutcomesOnADeclinedDecisionAreDroppedOnceAndTheDeliveryStillSent(t *testing.T) {
 	var logged []string
 	b, reports := reporting(t, map[string]any{"ok": true}, func(w http.ResponseWriter) {
 		w.WriteHeader(409)
@@ -555,7 +555,7 @@ func TestOutcomesOnADeclinedOrDemoDecisionAreDroppedOnceAndTheDeliveryStillSent(
 	if len(*reports) != 2 || (*reports)[1]["actions"] != nil {
 		t.Fatalf("reports %v", *reports)
 	}
-	if logged[len(logged)-2] != "Constellation did not take the outcomes of 1 approved action(s) of 1#run_1: one was declined or approved on the demo fleet, so never sent (HTTP 409 action_not_sent). Reported the delivery without them; they are not sent again" {
+	if logged[len(logged)-2] != "Constellation did not take the outcomes of 1 approved action(s) of 1#run_1: one was declined, so never sent (HTTP 409 action_not_sent). Reported the delivery without them; they are not sent again" {
 		t.Fatalf("logged %q", logged)
 	}
 }

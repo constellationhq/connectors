@@ -19,6 +19,9 @@
 
 ### For developers
 
+- The bridges, the Go bridge package and the TypeScript client word a refused outcome (409
+  `action_not_sent`) as "one was declined, so never sent": Constellation has no demo fleet.
+  The README and `constellation help` call the mock's scenario sample runs.
 - Python and TypeScript models: a swap action's `counted`, `recovered_gb` and `counted_reason`.
   Sum `recovered_gb` for what swaps recover, never `gain_gb`; a swap with `counted: false` is
   advice only.
