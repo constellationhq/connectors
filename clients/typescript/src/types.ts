@@ -82,6 +82,12 @@ export interface ResultAction {
   to_offer?: Record<string, unknown>;
   /** On a move, the operator's booking of the original to release: link, network, booking_id, price, cancel_deadline_utc, state. */
   from_held?: Record<string, unknown>;
+  /** Whether the gain counts toward the run's recovery totals. A backup on the operator's own antennas with no plan on file is advice only. */
+  counted?: boolean;
+  /** The GB the swap adds to the run's recovery total (0 when not counted). Sum this, never gain_gb. */
+  recovered_gb?: number;
+  /** Why it is not counted, only when counted is false. */
+  counted_reason?: "no_plan_on_file" | "approved" | (string & {});
   [key: string]: unknown;
 }
 

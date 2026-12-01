@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### For developers
+
+- Python and TypeScript models: a swap action's `counted`, `recovered_gb` and `counted_reason`.
+  Sum `recovered_gb` for what swaps recover, never `gain_gb`; a swap with `counted: false` is
+  advice only.
+
 ## v0.8.6 (2026-11-25)
 
 Every bridge, scaffold and view shows one typical value, the expected GB (`expected_gb.p50`), and
