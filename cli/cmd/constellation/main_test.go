@@ -315,3 +315,9 @@ func TestVerifyRefusesAnUnsignedReleaseOrNoCosign(t *testing.T) {
 		t.Fatalf("no cosign: %d %q %q", code, out, errs)
 	}
 }
+
+func TestTheHelpCallsTheMockSampleRunsNotADemo(t *testing.T) {
+	if strings.Contains(strings.ToLower(usage), "demo") {
+		t.Fatal("the help calls the mock a demo; Constellation has no demo fleet")
+	}
+}

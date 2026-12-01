@@ -115,27 +115,44 @@ def entry(*parts: tuple[list[dict], str], system: str = "cosmos") -> dict:
     }
 
 
-def test_the_next_pass_and_the_next_24_hours(bridge):
+# A pass run's totals.next_24h as the API serves it: the passes it counts once per radio and
+# antenna, not every pass row.
+DAY = {
+    "from": NOW.isoformat(),
+    "to": (NOW + timedelta(days=1)).isoformat(),
+    "complete": True,
+    "by_satellite": {
+        "sat-1": {"passes": 3, "counted_passes": 2, "gb": 21.5, "minutes": 16.0},
+        "sat-2": {"passes": 1, "counted_passes": 1, "gb": 3.25, "minutes": 5.0},
+    },
+}
+
+
+def test_the_next_pass_and_the_next_24_hours_as_the_api_totals_them(bridge):
     module, _ = bridge
-    out = module.packets([item(-1, 9), item(2, 10), item(5, 20), item(30, 99)], [], NOW)
+    passes = [item(-1, 9), item(2, 10), item(5, 20), item(30, 99)]
+    out = module.packets(passes, [], NOW, day=DAY)
     assert out["NEXT_PASS"]["AOS"] == "2026-11-06 14:00Z"
     assert out["NEXT_PASS"]["EXPECTED_GB_P50"] == 10 and out["NEXT_PASS"]["MAX_ELEVATION"] == 40.0
+    # Never the passes summed (30 GB over 2 here).
     assert out["NEXT_24H"] == {
-        "PASSES": 2,
-        "EXPECTED_GB_P10": 22.0,
-        "EXPECTED_GB_P50": 30.0,
+        "PASSES": 3,
+        "EXPECTED_GB_P10": 0.0,
+        "EXPECTED_GB_P50": 24.75,
         "AT_RISK": 0,
     }
     assert out["SWAP"] == module.NO_SWAP
+    # A run the API serves no totals for has no NEXT_24H: nothing, never a sum.
+    assert "NEXT_24H" not in module.packets(passes, [], NOW)
 
 
 def test_the_next_pass_is_the_next_aos_not_a_pass_already_under_way(bridge):
     module, _ = bridge
     # A day-long link (a GEO satellite) started an hour ago: it counts in the day, it is not next.
     under_way = {**item(-1, 160), "until": (NOW + timedelta(hours=23)).isoformat()}
-    out = module.packets([under_way, item(2, 10)], [], NOW)
+    out = module.packets([under_way, item(2, 10)], [], NOW, minimum=200.0, day=DAY)
     assert out["NEXT_PASS"]["AOS"] == "2026-11-06 14:00Z"
-    assert out["NEXT_24H"]["PASSES"] == 2
+    assert out["NEXT_24H"]["AT_RISK"] == 2
 
 
 def test_with_no_pass_ahead_the_next_pass_reads_none_not_the_last_one(bridge):
@@ -168,7 +185,7 @@ def test_only_the_resource_logs_for_this_connection_are_read(bridge):
     assert resource["constellation.connection"] == CONSUMER and len(items) == 1
     assert module.output_of(resource)["widget"]["on"]
     forecast = module.Forecast()
-    forecast.take(resource, items)
+    forecast.take(resource, items, {"next_24h": DAY})
     # A pass run: the pass packets and RUN, none of a kind no run has brought.
     assert forecast.publish(NOW) == 3
     assert [p for p, _ in injected] == ["NEXT_24H", "NEXT_PASS", "RUN"]
@@ -190,9 +207,11 @@ def test_a_run_becomes_its_workflow_document_and_an_index_entry(bridge):
     module, _ = bridge
     [(resource, items)] = module.results.unpack(entry(([item(2, 10)], CONSUMER)), CONSUMER)
     earlier = {"workflows": [{"workflow": "a-other"}, {"workflow": "w", "run_id": "old"}]}
-    docs = module.documents(resource, items, ["tiles", "list"], earlier, NOW)
+    totals = {"next_24h": DAY}
+    docs = module.documents(resource, items, ["tiles", "list"], earlier, NOW, totals)
     run = docs["workflow-w.json"]
     assert run["items"] == items and run["blocks"] == ["tiles", "list"] and run["count"] == 1
+    assert run.pop("totals") == totals
     assert run["kind"] == "pass-yield" and run["delivered_at"] == NOW.isoformat()
     listed = docs["index.json"]["workflows"]
     assert [w["workflow"] for w in listed] == ["a-other", "w"]
@@ -424,6 +443,7 @@ def test_capacity_and_modcod_packets_say_what_operators_need(bridge):
         "GB_P50": 52.5,
         "TIGHTEST_ANTENNA": "ant-2",
         "TIGHTEST_GB_P50": 12.5,
+        "PARTIAL_DAY": "NO",
     }
     modcod = module.modcod_packet(plans, NOW)
     assert (
@@ -466,20 +486,20 @@ def _resource(template: str) -> dict:
 def test_each_kind_of_run_replaces_only_its_own_packets_and_an_empty_one_clears_them(bridge):
     module, injected = bridge
     forecast = module.Forecast()
-    forecast.take(_resource("pass-yield"), [item(2, 10)])
+    forecast.take(_resource("pass-yield"), [item(2, 10)], {"next_24h": DAY})
     forecast.take(_resource("rain-fade-swap"), [swap(3, 10, 60)])
     forecast.take(_resource("antenna-capacity"), [capacity_day("ant-1", TODAY, 40.0)])
     forecast.take(_resource("modcod-plan"), [plan(2, ("QPSK 1/2", 1.2), ("8PSK 2/3", 7.9))])
     forecast.publish(NOW)
     sent = dict(injected)
-    assert sent["NEXT_24H"]["PASSES"] == 1 and sent["SWAP"]["OPEN"] == 1
+    assert sent["NEXT_24H"]["PASSES"] == 3 and sent["SWAP"]["OPEN"] == 1
     assert sent["CAPACITY"]["GB_P50"] == 40.0 and sent["MODCOD"]["CHANGES"] == 1
     # A later swap run that advises nothing takes the swap down and leaves the rest.
     injected.clear()
     forecast.take(_resource("rain-fade-swap"), [])
     forecast.publish(NOW)
     sent = dict(injected)
-    assert sent["SWAP"] == module.NO_SWAP and sent["NEXT_24H"]["PASSES"] == 1
+    assert sent["SWAP"] == module.NO_SWAP and sent["NEXT_24H"]["PASSES"] == 3
     assert sent["RUN"]["TEMPLATE"] == "rain-fade-swap" and sent["RUN"]["RESULTS"] == 0
     # When the run arrived, as COSMOS's own received time of RUN moves with every refresh.
     assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\dZ", sent["RUN"]["RECEIVED"])
@@ -495,7 +515,8 @@ def test_a_kind_no_run_has_brought_is_not_injected_as_a_forecast_of_nothing(brid
     # A swap run brings HELD too: what Constellation holds for a decision.
     assert [p for p, _ in injected] == ["SWAP", "HELD", "RUN"]
     injected.clear()
-    forecast.take(_resource("pass-yield"), [])
+    empty_day = {**DAY, "by_satellite": {}}
+    forecast.take(_resource("pass-yield"), [], {"next_24h": empty_day})
     forecast.publish(NOW)
     sent = dict(injected)
     assert sent["NEXT_PASS"] == module.NO_PASS and sent["NEXT_24H"]["PASSES"] == 0
@@ -1499,7 +1520,7 @@ def test_every_pass_value_is_an_item_of_the_next_pass_packets(bridge):
     assert list(module.pass_values(item(2, 10), None)) == items
     assert list(module.NO_PASS) == items
     assert list(module.NO_HELD) == packet_items(text, "TELEMETRY CONSTELLATION HELD ")
-    out = module.packets([item(2, 10)], [], NOW)
+    out = module.packets([item(2, 10)], [], NOW, day=DAY)
     assert list(out["NEXT_24H"]) == packet_items(text, "TELEMETRY CONSTELLATION NEXT_24H ")
 
 
@@ -1527,11 +1548,11 @@ def test_a_pass_is_at_risk_as_the_platforms_passes_tab_says(bridge):
     its pricing left unfilled, or flagged by a workflow."""
     module, _ = bridge
     passes = [item(2, 5), item(5, 10), item(8, 4)]
-    out = module.packets(passes, [], NOW, minimum=6.0)
+    out = module.packets(passes, [], NOW, minimum=6.0, day=DAY)
     assert out["NEXT_PASS"]["AT_RISK"] == "YES" and out["NEXT_PASS"]["CONTRACT_MIN_GB"] == 6.0
     assert out["NEXT_24H"]["AT_RISK"] == 2
     # With no minimum set, none of these is at risk: each is expected to deliver something.
-    out = module.packets(passes, [], NOW)
+    out = module.packets(passes, [], NOW, day=DAY)
     assert out["NEXT_PASS"]["AT_RISK"] == "NO" and out["NEXT_24H"]["AT_RISK"] == 0
     assert out["NEXT_PASS"]["CONTRACT_MIN_GB"] == 0.0
     nothing = item(2, 0)
@@ -1835,3 +1856,49 @@ def test_on_cosmos_core_the_timeline_is_left_alone(bridge, monkeypatch):
     with pytest.raises(module.CoreHasNoTimelines):
         module.Timeline().sync([item(2, 10)], NOW)
     assert calls == [("info",)]
+
+
+def test_the_next_pass_says_where_the_pass_comes_from(bridge):
+    module, _ = bridge
+    slot = item(2, 10)
+    slot["entity"]["source"] = "computed:continuous"
+    assert module.pass_values(slot, None)["SOURCE"] == "computed:continuous"
+    assert module.NO_PASS["SOURCE"] == ""
+
+
+def test_a_pass_given_up_is_logged_once_not_every_poll(bridge, monkeypatch, capsys):
+    module, _ = bridge
+    forecast = module.Forecast()
+    forecast.passes = [item(-1, 10)]
+    outcomes = module.Delivered({"sat-1": "SAT1_INT"})
+    monkeypatch.setattr(module, "datetime", type("D", (datetime,), {"now": staticmethod(lambda tz=None: NOW)}))
+    monkeypatch.setattr(module, "rxbytes", lambda name: 1000)
+    for _ in range(3):
+        module.measure_delivered(outcomes, forecast, "k", set())
+    assert capsys.readouterr().out.count("no outcome for p-1") == 1
+
+
+def test_capacity_says_when_the_run_covers_only_part_of_the_day(bridge):
+    """A run whose window starts mid-day totals only that part: CAPACITY says so, as the API's
+    partial_day does, rather than pass it off as the day's capacity."""
+    module, _ = bridge
+    part = capacity_day("ant-1", TODAY, 20.0)
+    part["value"]["partial_day"] = True
+    capacity = module.capacity_packet([part, capacity_day("ant-2", TODAY, 12.5)], NOW)
+    assert capacity["PARTIAL_DAY"] == "YES"
+    assert module.NO_CAPACITY["PARTIAL_DAY"] == "NO"
+    states = [line.split()[1] for line in TLM.read_text().splitlines() if line.strip().startswith("STATE ")]
+    assert {"NO", "YES"} <= set(states)
+
+
+def test_every_float_is_64_bit_and_rounded_so_none_reads_with_float32_noise():
+    """A 32-bit FLOAT of 10.123 reads 10.12300014 in scripts and Data Extractor."""
+    assert {(p, i) for p, i, bits, kind in tlm_items() if kind == "FLOAT" and bits != 64} == set()
+
+
+def test_injected_floats_are_rounded_to_three_decimals(bridge):
+    module, _ = bridge
+    assert module.fit({"EXPECTED_GB_P50": 10.123456789, "PASSES": 3}) == {
+        "EXPECTED_GB_P50": 10.123,
+        "PASSES": 3,
+    }

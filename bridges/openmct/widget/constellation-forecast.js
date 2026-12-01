@@ -178,14 +178,18 @@ export function feedLoader({
       const resource = resourceOf(logs);
       if (resource['constellation.connection'] !== consumer) continue;
       const output = JSON.parse(resource['constellation.output'] || '{}');
-      const items = (logs.scopeLogs ?? []).flatMap((s) => s.logRecords ?? []).map((r) => plain(r.body));
+      const records = (logs.scopeLogs ?? []).flatMap((s) => s.logRecords ?? []);
+      const items = records.map((r) => plain(r.body));
       const workflow = resource['constellation.workflow'] || 'workflow';
+      // When the run was made: the API stamps each record with the time it produced it.
+      const made = records.map((r) => BigInt(r.timeUnixNano ?? 0)).filter((t) => t > 0n);
+      const madeAt = made.length ? new Date(Number(made.reduce((a, b) => (b < a ? b : a)) / 1_000_000n)) : new Date();
       runs.set(workflow, {
         workflow,
         workflow_version: resource['constellation.workflow_version'],
         kind: resource['constellation.template'] || 'pass-yield',
         run_id: resource['constellation.run_id'],
-        delivered_at: new Date().toISOString(),
+        delivered_at: madeAt.toISOString(),
         blocks: output.widget?.blocks,
         count: items.length,
         items: next ? [] : items,

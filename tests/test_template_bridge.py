@@ -555,7 +555,7 @@ def test_a_report_that_fails_is_sent_again_with_the_same_outcomes_without_acting
     assert cursor_file.read_text() == "1#run_1"
 
 
-def test_outcomes_on_a_declined_or_demo_decision_are_dropped_once_and_never_sent_again(env, capsys):
+def test_outcomes_on_a_declined_decision_are_dropped_once_and_never_sent_again(env, capsys):
     from constellation_space.client import ApiError
 
     cursor_file, _ = env
@@ -570,7 +570,7 @@ def test_outcomes_on_a_declined_or_demo_decision_are_dropped_once_and_never_sent
     said = [line for line in capsys.readouterr().out.splitlines() if "outcomes" in line]
     assert said == [
         "my-bridge: Constellation did not take the outcomes of 1 approved action(s) of 1#run_1:"
-        " one was declined or approved on the demo fleet, so never sent (HTTP 409"
+        " one was declined, so never sent (HTTP 409"
         " action_not_sent). Reported the delivery without them; they are not sent again"
     ]
 

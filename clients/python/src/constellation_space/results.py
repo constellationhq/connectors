@@ -169,13 +169,15 @@ def first_acted(
     acted: dict[str, str],
     outcomes: list[dict[str, str]] | None = None,
     how: str = "",
+    unshown: Callable[[dict[str, Any]], str] = lambda item: "",
 ) -> int:
     """How many of these items are approved actions still open (before their deadline) carried
     out for the first time. A bridge that enforces or shows approvals on every run, rather than
     acting once, counts each decision (action_key) once: `acted` maps each counted to when it may
     be forgotten (acted_until), kept in the bridge's state, and loses keys long over. Each one
     counted goes in `outcomes` as acted (`how` says how), and an approval first seen past its
-    deadline as refused, each once (outcome())."""
+    deadline, or one `unshown` gives a reason it is not carried out, as refused, each once
+    (outcome())."""
     _drop_over(acted)
     first = 0
     for item in items:
@@ -185,6 +187,8 @@ def first_acted(
         acted[key] = acted_until(item)
         if past_deadline(item):
             said = outcome(item, "refused", too_late(item))
+        elif why := unshown(item):
+            said = outcome(item, "refused", why)
         else:
             first += 1
             said = outcome(item, "acted", how)
@@ -216,6 +220,18 @@ def minute(value: Any) -> str:
     """An ISO time to the minute, as the texts write it: 2026-11-05 09:45Z."""
     at = parse_time(value) if value else None
     return at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%MZ") if at else ""
+
+
+# Where a pass comes from (its entity.source), as a person reads it; any other value as sent.
+SOURCES = {
+    "computed": "computed from orbits",
+    "computed:continuous": "a continuous slot of one UTC day",
+}
+
+
+def source(item: dict[str, Any]) -> str:
+    raw = str((item.get("entity") or {}).get("source") or "")
+    return SOURCES.get(raw, raw)
 
 
 # Why a swap advises its action (the action's `reason`), as a person reads it.
@@ -492,6 +508,26 @@ def results_page(call: Callable[..., Any], consumer: str, after: str) -> dict[st
     return call("GET", f"/predictions/feed?{urllib.parse.urlencode(query)}")
 
 
+def run_totals(
+    call: Callable[..., Any], run_id: str | None, log: Callable[[str], None]
+) -> dict[str, Any] | None:
+    """The run's totals as the API serves them (GET /predictions?run_id=, its `totals`): every
+    count and GB a bridge shows over more than one pass comes from here, never its own sum, as
+    overlapping passes of one radio or one antenna count once only by the API's rule. None when
+    the API serves none (a run finished before it did, or a run of links) or the read fails: the
+    bridge then shows nothing for them."""
+    if not run_id:
+        return None
+    query = urllib.parse.urlencode({"run_id": run_id, "page_records": 1})
+    try:
+        body = call("GET", f"/predictions?{query}")
+    except Exception as exc:
+        log(f"could not read the totals of run {run_id} ({type(exc).__name__}: {exc}): showing none")
+        return None
+    totals = body.get("totals") if isinstance(body, dict) else None
+    return totals if isinstance(totals, dict) else None
+
+
 def rest_of_run(call: Callable[..., Any], consumer: str, cursor: str, page: int) -> dict[str, Any]:
     """Page `page` of the run at `cursor`."""
     query = {"cursor": cursor, "page": page, "page_records": PAGE_RECORDS, "consumer": consumer}
@@ -575,7 +611,7 @@ def report(
             raise
         error = _detail(getattr(exc, "body", b"") or b"").get("error")
         why = {
-            "action_not_sent": "one was declined or approved on the demo fleet, so never sent",
+            "action_not_sent": "one was declined, so never sent",
             "unknown_decision": "a decision on one changed after this run",
         }.get(error, "this API does not take outcomes" if status == 422 else "it refused them")
         log(

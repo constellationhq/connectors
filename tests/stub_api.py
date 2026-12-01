@@ -1,7 +1,8 @@
 """The Constellation API and Lattice, over HTTP, for the install tests (install.yml): one
 pass-yield run in the feed for each of the yamcs-bridge, openmct, lattice-bridge and cosmos-bridge
-connections, the topology config, the workspace's contract minimum (12 GB, over the run's
-expected 10, so its pass is at risk), and the Lattice routes the bridge calls. CORS is the API's: any
+connections and each run's totals (GET /predictions?run_id=), the topology config, the workspace's
+contract minimum (12 GB, over the run's expected 10, so its pass is at risk), and the Lattice
+routes the bridge calls. CORS is the API's: any
 origin may GET /predictions/feed without credentials, as the Open MCT plugin does from a browser,
 and every other route answers only the platform's origin. A feed query the API's OpenAPI refuses
 is a 422. GET /_calls lists every call made, for the checks.
@@ -76,6 +77,12 @@ def feed() -> dict[str, dict[str, Any]]:
 
 
 ENTRIES = feed()
+# Each run's totals as the API serves them: its one pass, counted.
+COUNTED = {"passes": 1, "counted_passes": 1, "gb": 10.0, "minutes": 8.0}
+TOTALS = {
+    "overall": {**COUNTED, "streamed_gb": 0.0, "at_risk": None, "recovered_gb": None},
+    "next_24h": {"complete": True, "by_satellite": {"sat-1": COUNTED}},
+}
 CALLS: list[tuple[str, str]] = []
 # As the API's CORS: the configured origins (the platform's) on every route, any origin on the
 # results feed, GET only and never with credentials.
@@ -152,6 +159,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, ResultsApi(mine).call("GET", self.path))
             except Unprocessable as exc:
                 return self.send(422, {"detail": [{"msg": str(exc)}]})
+        if url.path == "/predictions" and "run_id" in urllib.parse.parse_qs(url.query):
+            run_id = urllib.parse.parse_qs(url.query)["run_id"][0]
+            return self.send(200, {"run_id": run_id, "items": [], "totals": TOTALS})
         if url.path == "/predictions/contract-minimum":
             return self.send(200, CONTRACT_MINIMUM)
         if url.path == "/topology/config":

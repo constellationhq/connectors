@@ -466,7 +466,7 @@ describe("Bridge outcomes", () => {
     expect(sent.every((r) => r.actions?.[0]?.outcome === "acted")).toBe(true);
   });
 
-  it("drops outcomes on a declined or demo decision once (409 action_not_sent), never retrying them", async () => {
+  it("drops outcomes on a declined decision once (409 action_not_sent), never retrying them", async () => {
     logged.length = 0;
     const first = entry("20300101T000001#run_1", "my-bridge", [decided("ok", "d1")]);
     const api = fakeApi([first, { ...first, cursor: "20300101T000002#run_1" }]);
@@ -482,7 +482,7 @@ describe("Bridge outcomes", () => {
     await answers({ ok: true }, fetch).poll();
     expect(reports(api).map((r) => "actions" in r)).toEqual([true, false, false]);
     expect(logged.filter((m) => m.includes("outcomes"))).toEqual([
-      "Constellation did not take the outcomes of 1 approved action(s) of 20300101T000001#run_1: one was declined or approved on the demo fleet, so never sent (HTTP 409 action_not_sent). Reported the delivery without them; they are not sent again",
+      "Constellation did not take the outcomes of 1 approved action(s) of 20300101T000001#run_1: one was declined, so never sent (HTTP 409 action_not_sent). Reported the delivery without them; they are not sent again",
     ]);
   });
 

@@ -40,6 +40,8 @@ class FakeYamcs:
         # api_headers.
         self.api_refusal: tuple[str, int, bytes] | None = None
         self.api_headers = Message()
+        # What GET /predictions?run_id= serves as the run's totals (None: none, as before).
+        self.totals: dict | None = None
 
     def __call__(self, method, url, body: Any = None, headers=None, raw=None):
         if url.startswith(API):
@@ -47,6 +49,8 @@ class FakeYamcs:
             if self.api_refusal and self.api_refusal[0] in url:
                 _, status, answer = self.api_refusal
                 raise urllib.error.HTTPError(url, status, "", self.api_headers, io.BytesIO(answer))
+            if "/predictions?run_id=" in url and self.totals is not None:
+                return {"items": [], "totals": self.totals}
             return None
         path = url.split("/api", 1)[1]
         if self.refuse and self.refuse in path and self.times != 0:
@@ -546,17 +550,56 @@ def test_the_parameters_are_the_next_pass_of_the_newest_run(bridge):
     passes = module.priced_passes([PASS, SWAP, unpriced], TOKENS)
     assert list(passes) == ["pass_1"]
     got = module.summary(list(passes.values()), datetime(2026, 11, 5, 9, tzinfo=UTC))
-    assert got["passes_next_24h"] == 1
     assert got["next_pass_expected_gb_p50"] == 10.0
     assert got["next_pass_max_elevation"] == 40.0
     assert got["next_pass_aos"] == PASS["target_at"]
+
+
+DAY_TOTALS = {
+    "overall": {"passes": 4, "counted_passes": 3, "gb": 15.75, "minutes": 21.0},
+    "next_24h": {
+        "from": "2026-11-05T09:00:00+00:00",
+        "to": "2026-11-06T09:00:00+00:00",
+        "complete": True,
+        "by_satellite": {
+            "sat-1": {"passes": 3, "counted_passes": 2, "gb": 12.5, "minutes": 16.0},
+            "sat-2": {"passes": 1, "counted_passes": 1, "gb": 3.25, "minutes": 5.0},
+        },
+    },
+}
+
+
+def test_the_next_24h_parameters_are_the_apis_totals_never_a_sum_of_passes(bridge):
+    """Overlapping passes of one radio count once by the API's rule: the bridge never adds up
+    the passes it holds. A run with no totals served sets neither parameter."""
+    module, _ = bridge
+    overlapping = {**PASS, "entity": {**PASS["entity"], "id": "pass_2"}}
+    passes = module.priced_passes([PASS, overlapping], TOKENS)
+    now = datetime(2026, 11, 5, 9, tzinfo=UTC)
+    got = module.summary(list(passes.values()), now, DAY_TOTALS)
+    assert got["passes_next_24h"] == 3 and got["expected_gb_next_24h_p50"] == 15.75
+    without = module.summary(list(passes.values()), now, None)
+    assert "passes_next_24h" not in without and "expected_gb_next_24h_p50" not in without
+    assert without["next_pass_expected_gb_p50"] == 10.0
+
+
+def test_a_run_reads_its_totals_for_the_parameters_and_the_forecast_page(bridge):
+    module, yamcs = bridge
+    yamcs.totals = DAY_TOTALS
+    module.deliver(entry([PASS], widget={"on": True, "blocks": ["tiles"]}), {})
+    assert ("GET", "/predictions?run_id=run_1&page_records=1", None) in yamcs.sent
+    (doc,) = yamcs.objects("workflow-w.json")
+    assert doc["totals"] == DAY_TOTALS
+    batch = [w for m, p, w in yamcs.writes if p.endswith("parameters:batchSet")][-1]
+    set_ = {r["id"]["name"].rsplit("/", 1)[1]: r["value"] for r in batch["request"]}
+    assert set_["expected_gb_next_24h_p50"] == {"type": "FLOAT", "floatValue": 15.75}
 
 
 def test_the_delivery_report_names_the_run_and_what_was_written(bridge):
     module, yamcs = bridge
     module.deliver(entry([PASS]), {})
     module.report("20261105T060003.479811#run_1")
-    ((_, path, body),) = yamcs.sent
+    ((_, path, body),) = [s for s in yamcs.sent if s[0] == "POST"]
     assert path == "/predictions/feed/deliveries"
     assert (body["consumer"], body["run_id"], body["applied"]["events"]) == (
         "yamcs-bridge",
@@ -995,11 +1038,13 @@ def test_events_carry_the_runs_own_time_not_now(bridge):
 def runs_feed(monkeypatch, module, runs):
     """The bridge's feed as the API serves it: one run per page, after the cursor given."""
     feed = [{**entry([PASS]), "cursor": f"c{n}#{rid}"} for n, (rid, wf) in enumerate(runs)]
-    for e, (_, wf) in zip(feed, runs):
+    for e, (rid, wf) in zip(feed, runs):
         for logs in e["otlp"]["resourceLogs"]:
             for kv in logs["resource"]["attributes"]:
                 if kv["key"] == "constellation.workflow":
                     kv["value"] = {"stringValue": wf}
+                if kv["key"] == "constellation.run_id":
+                    kv["value"] = {"stringValue": rid}
 
     monkeypatch.setattr(module, "constellation", feed_api(feed))
     return feed
@@ -1010,6 +1055,20 @@ def test_a_catch_up_applies_only_the_newest_run_of_each_workflow(bridge, monkeyp
     runs_feed(monkeypatch, module, [("r1", "a"), ("r2", "a"), ("r3", "b"), ("r4", "a")])
     got = [(c, e and e["cursor"]) for c, e in module.catch_up("")]
     assert got == [("c0#r1", None), ("c1#r2", None), ("c2#r3", "c2#r3"), ("c3#r4", "c3#r4")]
+
+
+def test_a_run_published_again_is_skipped_without_saying_a_newer_run_follows(
+    bridge, monkeypatch, capsys
+):
+    """Constellation publishes a run again (an approval added to it): the earlier copy is passed
+    over, but no newer run follows it, so the log does not say one does."""
+    module, _ = bridge
+    runs_feed(monkeypatch, module, [("r1", "a"), ("r1", "a")])
+    assert [e is None for _, e in module.catch_up("")] == [True, False]
+    assert "newer run" not in capsys.readouterr().out
+    runs_feed(monkeypatch, module, [("r1", "a"), ("r2", "a")])
+    list(module.catch_up(""))
+    assert "skipped run c0#r1: a newer run of its workflow follows" in capsys.readouterr().out
 
 
 def test_a_live_run_is_applied_as_it_arrives(bridge, monkeypatch):
@@ -1308,3 +1367,12 @@ def test_a_missing_key_stops_at_start_with_one_line(monkeypatch, capsys, tmp_pat
         module.main()
     assert exit.value.code == 2
     assert capsys.readouterr().err.strip() == "bridge: CONSTELLATION_API_KEY is not set"
+
+
+def test_a_timeline_item_carries_where_its_pass_comes_from(bridge):
+    module, yamcs = bridge
+    mapping, _ = YAMCS_DEFAULTS["pass-yield"]
+    mapping = {**mapping, "timeline": {**mapping["timeline"], "on": True}}
+    module.deliver(entry([PASS], mapping=mapping), {})
+    (put,) = [b for m, p, b in yamcs.writes if m == "PUT" and "/items/" in p]
+    assert put["properties"]["source"] == PASS["entity"]["source"]

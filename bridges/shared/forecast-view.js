@@ -301,6 +301,8 @@ export function loss(item) {
 const SHARES = ['probability', 'share'];
 // rfi-watch items are links whose value is RFI in dB (read as its p50) with a lock-loss risk (a
 // share), and whose action is a reroute with no deadline: never GB, never a swap.
+// Where a pass comes from (entity.source), as constellation_space.results.SOURCES words it.
+const SOURCES = { computed: 'computed from orbits', 'computed:continuous': 'a continuous slot of one UTC day' };
 const pct = (v) => (typeof v === 'number' ? `${Math.round(v * 100)}%` : num(v));
 const RFI = {
   tiles(run, items) {
@@ -354,34 +356,32 @@ const RFI = {
 };
 
 export const VIEWS = {
+  // Every total is the run's as Constellation serves it (run.totals), never a sum of the items
+  // here: overlapping passes of one radio or antenna count once only by its rule. A run it
+  // serves no totals for shows —.
   tiles(run, items) {
     if (run.kind === 'rfi-watch') return RFI.tiles(run, items);
+    const all = run.totals?.overall;
     if (run.kind === 'audit-ledger') {
-      const possible = items.reduce((s, i) => s + (ledgerOf(i).possible_gb ?? 0), 0);
-      const delivered = items.reduce((s, i) => s + (ledgerOf(i).delivered_gb ?? 0), 0);
-      const dead = items.filter((i) => ledgerOf(i).dead).length;
-      return `<div class="cf-tiles">${tile('passes audited', items.length)}${tile('GB delivered', big(delivered), `of ${big(possible)} possible`)}${tile('delivered', possible ? `${Math.round((delivered / possible) * 100)}%` : '—')}${tile('dead passes', dead, 'failed, missed or unlogged')}</div>`;
+      return `<div class="cf-tiles">${tile('passes audited', items.length)}${tile('GB delivered', big(all?.delivered_gb), all ? `of ${big(all.possible_gb)} possible` : '')}${tile('delivered', pct(all?.delivered_share))}${tile('dead passes', all?.dead_passes ?? '—', 'failed or missed')}</div>`;
     }
     if (run.kind === 'antenna-capacity') {
-      const gb = items.reduce((s, i) => s + (gbOf(i)?.p50 ?? 0), 0);
-      const minutes = items.reduce((s, i) => s + (gbOf(i)?.sellable_min ?? 0), 0);
-      return `<div class="cf-tiles">${tile('antenna-days', items.length)}${tile('sellable minutes', big(minutes))}${tile('GB expected', big(gb), 'p50, summed')}${tile('antennas', new Set(items.map((i) => i.entity.id)).size)}</div>`;
+      return `<div class="cf-tiles">${tile('antenna-days', items.length)}${tile('sellable minutes', big(all?.minutes))}${tile('GB expected', big(all?.gb), 'p50, the whole run')}${tile('antennas', new Set(items.map((i) => i.entity.id)).size)}</div>`;
     }
     if (run.kind === 'rain-fade-swap') {
       const swaps = items.filter(actionable).sort((a, b) => a.action.deadline.localeCompare(b.action.deadline));
       const approved = swaps.filter((i) => actionState(i) === 'approved').length;
       const held = items.filter((i) => actionState(i) === 'pending').length;
-      const gain = swaps.reduce((s, i) => s + (typeof i.action.gain_gb === 'number' ? i.action.gain_gb : 0), 0);
       const soonest = swaps.find((i) => Date.parse(i.action.deadline) > Date.now());
       const booked = swaps.filter((i) => i.action.to).length;
       const hint = approved || held ? `${approved} approved · ${held} awaiting approval` : `${booked} with a better backup`;
-      return `<div class="cf-tiles">${tile('swaps to decide', swaps.length - approved, hint)}${tile('GB the advice adds', big(gain), 'over doing nothing (p50), summed')}${tile('soonest decision', soonest ? until(soonest.action.deadline) : '—', soonest ? `decide by ${minute(soonest.action.deadline)}` : '')}${tile('workflow version', `v${run.workflow_version}`)}</div>`;
+      return `<div class="cf-tiles">${tile('swaps to decide', swaps.length - approved, hint)}${tile('GB recovered', big(all?.recovered_gb), 'by the swaps that count (p50)')}${tile('soonest decision', soonest ? until(soonest.action.deadline) : '—', soonest ? `decide by ${minute(soonest.action.deadline)}` : '')}${tile('workflow version', `v${run.workflow_version}`)}</div>`;
     }
-    const day = items.filter((i) => Date.parse(i.target_at) < Date.now() + 86400e3);
-    const p50 = day.reduce((s, i) => s + (gbOf(i)?.p50 ?? 0), 0);
+    // The day from when the run was made; its satellites overlap nowhere, so they add up.
+    const day = run.totals?.next_24h && Object.values(run.totals.next_24h.by_satellite);
     const swaps = items.filter(actionable).length;
     const next = items.find((i) => Date.parse(i.target_at) > Date.now());
-    return `<div class="cf-tiles">${tile('passes, next 24 h', day.length)}${tile('GB expected', big(p50), 'next 24 h, summed')}${swaps ? tile('swaps advised', swaps, 'see Risk below') : tile('next pass', next ? `${hhmm(next.target_at)}Z` : '—', next ? `${next.entity.satellite_id} @ ${shortAntenna(next.entity.antenna_id)}` : '')}${tile('workflow version', `v${run.workflow_version}`)}</div>`;
+    return `<div class="cf-tiles">${tile('passes, next 24 h', day ? day.reduce((s, b) => s + b.counted_passes, 0) : '—')}${tile('GB expected', big(day?.reduce((s, b) => s + b.gb, 0)), 'next 24 h from the run')}${swaps ? tile('swaps advised', swaps, 'see Risk below') : tile('next pass', next ? `${hhmm(next.target_at)}Z` : '—', next ? `${next.entity.satellite_id} @ ${shortAntenna(next.entity.antenna_id)}` : '')}${tile('workflow version', `v${run.workflow_version}`)}</div>`;
   },
 
   chart(run, items) {
@@ -520,7 +520,8 @@ export const VIEWS = {
     const range = g
       ? `<div class="cf-range-labels"><b>${num(g.p50)} GB expected</b></div>`
       : '';
-    return `<aside class="cf-ledger"><h3>${run.kind === 'rfi-watch' ? 'Why this link is flagged' : 'Why this pass is worth what it is'}</h3><div class="cf-ledger-title">${esc(linkLabel(item))}<span>${minute(item.target_at)}${item.until ? ` – ${hhmm(item.until)}Z` : ''}</span></div>${range}<table class="cf-table cf-compact">${laneRows}</table>${plan}<p class="cf-note">Workflow ${esc(run.workflow)} v${esc(item.workflow_version ?? run.workflow_version)} · run ${esc(run.run_id)}</p></aside>`;
+    const source = item.entity.source ? `<p class="cf-note">Source: ${esc(SOURCES[item.entity.source] ?? item.entity.source)}</p>` : '';
+    return `<aside class="cf-ledger"><h3>${run.kind === 'rfi-watch' ? 'Why this link is flagged' : 'Why this pass is worth what it is'}</h3><div class="cf-ledger-title">${esc(linkLabel(item))}<span>${minute(item.target_at)}${item.until ? ` – ${hhmm(item.until)}Z` : ''}</span></div>${source}${range}<table class="cf-table cf-compact">${laneRows}</table>${plan}<p class="cf-note">Workflow ${esc(run.workflow)} v${esc(item.workflow_version ?? run.workflow_version)} · run ${esc(run.run_id)}</p></aside>`;
   },
 };
 

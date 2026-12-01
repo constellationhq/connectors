@@ -1258,6 +1258,8 @@ def publishing_to(monkeypatch, tmp_path, status: int) -> tuple[Any, Path]:
             return {"entries": next(feed, []), "next": cursor_of(1)}
         if url.endswith("/entities"):
             raise module.HTTPFailure(f"PUT /api/v1/entities: HTTP {status}", status)
+        if url.endswith("/topology/config"):
+            return {"document": DOCUMENT}
         return None
 
     monkeypatch.setattr(module, "call", call)
@@ -1326,11 +1328,14 @@ def cursor_of(n: int) -> str:
     return f"20261106T00000{n}.000000#run_{n}"
 
 
-def ran(monkeypatch, feed: list[dict], polls: int = 1, oldest: str | None = None) -> tuple:
+def ran(
+    monkeypatch, feed: list[dict], polls: int = 1, oldest: str | None = None, config=DOCUMENT
+) -> tuple:
     """Runs a freshly started bridge against `feed` until it has polled `polls` times with nothing
     new. Returns the module, its Lattice and each feed query's `after`."""
     module = load(monkeypatch)
     lattice, afters = FakeLattice(), []
+    lattice.replies["https://api.test/topology/config"] = {"document": config}
 
     def call(method, url, body=None, headers=None, raw=None):
         if url.startswith("https://api.test/predictions/feed?"):
@@ -1926,6 +1931,45 @@ def test_a_standing_approval_is_acted_once_across_runs_and_restarts_and_a_new_on
     assert module.deliver(entry([again], cursor="c#run_4"), restarted)[3] == 1
 
 
+def test_an_approval_lattice_does_not_show_is_refused_with_why_not_acted(bridge):
+    """Acted means the advice is on the Lattice map: an antenna the output's mapping leaves out,
+    or one the network config the bridge read does not list, shows nothing."""
+    module, _ = bridge
+    forecast = module.Forecast()
+    outside = {**approved_of(item(12.0, ant="ant-2")), "action_id": "a1", "decision_id": "d1"}
+    unknown = {**approved_of(item(11.0, ant="ant-9")), "action_id": "a2", "decision_id": "d2"}
+    said: list[dict] = []
+    fleet = {"ant-1", "ant-2"}
+    run = entry([outside, unknown], antennas=["ant-1", "ant-9"])
+    assert module.deliver(run, forecast, said, fleet)[3] == 0
+    assert [(o["action_id"], o["outcome"]) for o in said] == [("a1", "refused"), ("a2", "refused")]
+    assert "ant-2 is not one of the antennas this output's Lattice mapping covers" in said[0]["reason"]
+    assert "ant-9 is not in the network config" in said[1]["reason"]
+
+
+def test_an_approval_on_an_antenna_with_advisories_off_is_refused(bridge):
+    module, _ = bridge
+    forecast = module.Forecast()
+    approval = {**approved_of(item(12.0)), "action_id": "a1", "decision_id": "d1"}
+    said: list[dict] = []
+    module.deliver(entry([item(12.0), approval], advisories=False), forecast, said, {"ant-1"})
+    assert [(o["outcome"], o["reason"]) for o in said] == [
+        ("refused", "its Lattice mapping shows no advisories on ant-1")
+    ]
+
+
+def test_the_fleet_is_read_again_before_new_runs_so_a_new_antenna_is_not_refused(
+    monkeypatch, cursor_file
+):
+    grown = json.loads(json.dumps(DOCUMENT))
+    grown["ground_stations"]["gs-1"]["antennas"]["ant-3"] = {"min_elevation_deg": 10}
+    approval = {**approved_of(item(12.0, ant="ant-3")), "action_id": "a1", "decision_id": "d1"}
+    cursor_file.write_text(json.dumps({"cursor": cursor_of(0), "forecast": None}))
+    _, lattice, _ = ran(monkeypatch, [entry([approval], cursor=cursor_of(1))], config=grown)
+    (delivery,) = [b for _, p, b, _ in lattice.calls if p.endswith("/feed/deliveries")]
+    assert [a["outcome"] for a in delivery["actions"]] == ["acted"]
+
+
 @pytest.mark.parametrize(
     "url, stops",
     [("http://example.com", True), ("http://localhost:8000", False), ("https://api.test", False)],
@@ -1951,3 +1995,32 @@ def test_plain_http_to_another_host_stops_at_start_before_the_key_is_sent(
         assert "not sending the API key to http://example.com" in line and "https" in line
     else:
         assert str(stopped.value.code).startswith("sent to")
+
+
+def test_a_pass_entity_says_where_the_pass_comes_from(bridge):
+    module, _ = bridge
+    forecast = module.Forecast()
+    slot = item(6.0)
+    slot["entity"]["source"] = "computed:continuous"
+    module.deliver(entry([item(6.0, sat="sat-2"), slot]), forecast)
+    described = [
+        module.pass_entity(p, module.position(STATION), NOW)["description"]
+        for p in forecast.upcoming("ant-1", NOW)
+    ]
+    assert sorted(d.rsplit(". ", 1)[1] for d in described) == [
+        "Source: a continuous slot of one UTC day.",
+        "Source: computed from orbits.",
+    ]
+
+
+def test_with_no_floor_nothing_claims_a_pass_clears_one(bridge):
+    """A mapping with no floor (0 GB) holds a pass to nothing: no "ok", no "0.0 GB floor"."""
+    module, lattice = bridge
+    forecast = module.Forecast()
+    module.deliver(entry([item(12.4)], min_p10_gb=0), forecast)
+    module.publish([STATION], forecast, {})
+    service = served(module, lattice)
+    (row,) = [r for r in service["health"]["components"] if r["name"].startswith("Pass ")]
+    assert row["messages"][0]["message"].startswith("12.4 GB expected; ")
+    assert "12.4 GB. Task" in service["description"]
+    assert "floor" not in json.dumps(service["health"]) + service["description"]

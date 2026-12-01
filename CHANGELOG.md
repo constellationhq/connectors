@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+### For operators
+
+- Lattice: an approved swap is reported `acted` only when Lattice shows it. One on an antenna
+  the output's mapping leaves out, one the network config does not list, or one whose antenna
+  shows no advisories is reported `refused` with the reason. The bridge reads the network config
+  again before each batch of new runs, so an antenna added since its start is not refused.
+- Yamcs, COSMOS and the Forecast view never add up passes: overlapping passes of one radio or
+  antenna were each counted, so a day could read twice its real GB. Every total is the run's as
+  Constellation serves it (`GET /predictions?run_id=`, `totals`), read once per run: Yamcs
+  `passes_next_24h` and `expected_gb_next_24h_p50` and COSMOS `NEXT_24H` are the day from when
+  the pass run was made (`totals.next_24h`), and the view's tiles read the run's totals (the
+  swap tile is now the GB the counted swaps recover). A run Constellation serves no totals for,
+  as before it served them, shows none: Yamcs sets neither parameter, COSMOS injects no
+  `NEXT_24H`, and the tiles show —. `NEXT_24H EXPECTED_GB_P10` is 0, as no p10 is totalled.
+- Each pass says where it comes from (`entity.source`: computed from orbits, or a continuous
+  slot of one UTC day): COSMOS `NEXT_PASS` gains `SOURCE` (appended, so earlier items keep their
+  place), Yamcs timeline items a `source` property, Lattice pass entities a "Source:" sentence,
+  and the Forecast view's ledger a Source line.
+- COSMOS: `CAPACITY` gains `PARTIAL_DAY`, `YES` when the run's window covers only part of the
+  day, so its numbers are that part's (appended). Every FLOAT item is 64-bit and every injected
+  float is rounded to 3 decimals, so scripts and Data Extractor read 10.123, not 10.12300014.
+  The packets change size, so upgrade by unloading the old plugin (`cli unload`) and loading this
+  one. A pass given up for outcomes is logged once, not every poll.
+- Open MCT (`api` source): a run's time is when it was made, not when the page read it.
+- Yamcs: a run published again (an approval added to it) is passed over without logging "a newer
+  run of its workflow follows".
+- Lattice: with no floor (0 GB), the antenna and its status rows no longer say a pass is "ok" or
+  "clears the 0.0 GB floor".
+
+### For developers
+
+- The bridges, the Go bridge package and the TypeScript client word a refused outcome (409
+  `action_not_sent`) as "one was declined, so never sent": Constellation has no demo fleet.
+  The README and `constellation help` call the mock's scenario sample runs.
+- Python and TypeScript models: a swap action's `counted`, `recovered_gb` and `counted_reason`.
+  Sum `recovered_gb` for what swaps recover, never `gain_gb`; a swap with `counted: false` is
+  advice only.
+
 ## v0.8.6 (2026-11-25)
 
 Every bridge, scaffold and view shows one typical value, the expected GB (`expected_gb.p50`), and

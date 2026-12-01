@@ -77,6 +77,13 @@ _ActionFacets = TypedDict(
         # On a move, the operator's booking of the original to release: link, network,
         # booking_id, price, cancel_deadline_utc, state.
         "from_held": dict[str, Any],
+        # Whether the gain counts toward the run's recovery totals, and the GB it recovers there
+        # (0 when not counted). A backup on the operator's own antennas with no plan on file is
+        # advice only; an approved one is planned on the next run.
+        "counted": bool,
+        "recovered_gb": float,
+        # Why it is not counted: no_plan_on_file or approved. Present only when counted is false.
+        "counted_reason": str,
     },
     total=False,
 )

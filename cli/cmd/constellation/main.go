@@ -34,7 +34,7 @@ const usage = `constellation: the Constellation developer CLI
   whoami                            show the account the stored key belongs to
   results tail [--json] [--once] [--from-start]
                                     print workflow results as they arrive, from the newest run
-  mock [--port 7070]                serve the workflow results endpoints with the demo scenario
+  mock [--port 7070]                serve the workflow results endpoints with sample runs
   conformance [--json] -- CMD...    check a bridge against the mock
   bridge new NAME --lang python|ts|go   scaffold a bridge
   bridge run yamcs|lattice          run an official bridge (the constellation-space package)
