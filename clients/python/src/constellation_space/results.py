@@ -496,6 +496,26 @@ def results_page(call: Callable[..., Any], consumer: str, after: str) -> dict[st
     return call("GET", f"/predictions/feed?{urllib.parse.urlencode(query)}")
 
 
+def run_totals(
+    call: Callable[..., Any], run_id: str | None, log: Callable[[str], None]
+) -> dict[str, Any] | None:
+    """The run's totals as the API serves them (GET /predictions?run_id=, its `totals`): every
+    count and GB a bridge shows over more than one pass comes from here, never its own sum, as
+    overlapping passes of one radio or one antenna count once only by the API's rule. None when
+    the API serves none (a run finished before it did, or a run of links) or the read fails: the
+    bridge then shows nothing for them."""
+    if not run_id:
+        return None
+    query = urllib.parse.urlencode({"run_id": run_id, "page_records": 1})
+    try:
+        body = call("GET", f"/predictions?{query}")
+    except Exception as exc:
+        log(f"could not read the totals of run {run_id} ({type(exc).__name__}: {exc}): showing none")
+        return None
+    totals = body.get("totals") if isinstance(body, dict) else None
+    return totals if isinstance(totals, dict) else None
+
+
 def rest_of_run(call: Callable[..., Any], consumer: str, cursor: str, page: int) -> dict[str, Any]:
     """Page `page` of the run at `cursor`."""
     query = {"cursor": cursor, "page": page, "page_records": PAGE_RECORDS, "consumer": consumer}

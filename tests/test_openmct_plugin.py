@@ -180,7 +180,7 @@ def test_the_view_words_a_swap_as_advice_with_the_real_loss_and_gain_never_a_can
     # Without the note's sentence, the p50 expected in the rain, never p10 against p50.
     assert "10.0 GB expected in the rain" in warnings and "keeps" not in warnings
     assert "Add a backup pass on ant-2" in warnings and "Decide by" in warnings
-    assert "GB the advice adds" in tiles and "1.5" in tiles and "p50 minus p10" not in tiles
+    assert "GB recovered" in tiles and "p50 minus p10" not in tiles
     assert "cancel" not in (warnings + tiles).lower()
 
 
@@ -704,3 +704,29 @@ def test_the_passes_tab_opens_on_pass_yield_whatever_order_the_index_lists_it_in
     first, passes, capacity, audit = _node(tmp_path, script)
     assert first["workflow"] == passes["workflow"] == "z-yield"
     assert capacity["workflow"] == "ka-capacity" and audit is None
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_the_tiles_show_the_runs_totals_never_a_sum_of_its_items(tmp_path):
+    """Two overlapping passes of one radio: 20 GB summed, 10 GB as Constellation counts them.
+    With no totals served, a total tile shows nothing rather than a sum."""
+    twin = {**PASS, "entity": {**PASS["entity"], "id": "p2"}}
+    day = {"by_satellite": {"sat-1": {"passes": 2, "counted_passes": 1, "gb": 10.0, "minutes": 8.0}}}
+    audit = {"possible_gb": 40.0, "delivered_gb": 30.0, "delivered_share": 0.75, "dead_passes": 1}
+    runs = [
+        {"kind": "pass-yield", "workflow_version": 1, "totals": {"next_24h": day}},
+        {"kind": "pass-yield", "workflow_version": 1},
+        {"kind": "audit-ledger", "totals": {"overall": audit}},
+        {"kind": "rain-fade-swap", "workflow_version": 1, "totals": {"overall": {"recovered_gb": 1.5}}},
+    ]
+    script = (
+        "import { VIEWS } from './forecast-view.js';"
+        f"const items = {json.dumps([PASS, twin])};"
+        f"console.log(JSON.stringify({json.dumps(runs)}.map((r) => VIEWS.tiles(r, items))))"
+    )
+    served, unserved, audited, swaps = _node(tmp_path, script)
+    assert '<div class="cf-tile-value">1</div><div class="cf-tile-label">passes, next 24 h' in served
+    assert '<div class="cf-tile-value">10.0</div><div class="cf-tile-label">GB expected' in served
+    assert '<div class="cf-tile-value">—</div><div class="cf-tile-label">GB expected' in unserved
+    assert "30.0</div><div class=\"cf-tile-label\">GB delivered" in audited and "75%" in audited
+    assert "1.5</div><div class=\"cf-tile-label\">GB recovered" in swaps

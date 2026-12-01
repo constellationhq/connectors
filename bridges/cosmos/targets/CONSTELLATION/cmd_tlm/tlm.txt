@@ -34,7 +34,7 @@ TELEMETRY CONSTELLATION <%= packet %> BIG_ENDIAN "Forecast: <%= what %>"
     STATE YES 1 YELLOW
 
 <%- end -%>
-TELEMETRY CONSTELLATION NEXT_24H BIG_ENDIAN "Forecast: every predicted pass in the next 24 hours, summed"
+TELEMETRY CONSTELLATION NEXT_24H BIG_ENDIAN "Forecast: the passes and GB of the day from when the pass run was made, as Constellation totals them"
   ALLOW_SHORT
   APPEND_ITEM PASSES 32 UINT "Predicted passes"
   APPEND_ITEM EXPECTED_GB_P10 64 FLOAT "Deprecated, kept only so layouts do not break. Read EXPECTED_GB_P50"

@@ -8,6 +8,14 @@
   the output's mapping leaves out, one the network config does not list, or one whose antenna
   shows no advisories is reported `refused` with the reason. The bridge reads the network config
   again before each batch of new runs, so an antenna added since its start is not refused.
+- Yamcs, COSMOS and the Forecast view never add up passes: overlapping passes of one radio or
+  antenna were each counted, so a day could read twice its real GB. Every total is the run's as
+  Constellation serves it (`GET /predictions?run_id=`, `totals`), read once per run: Yamcs
+  `passes_next_24h` and `expected_gb_next_24h_p50` and COSMOS `NEXT_24H` are the day from when
+  the pass run was made (`totals.next_24h`), and the view's tiles read the run's totals (the
+  swap tile is now the GB the counted swaps recover). A run Constellation serves no totals for,
+  as before it served them, shows none: Yamcs sets neither parameter, COSMOS injects no
+  `NEXT_24H`, and the tiles show —. `NEXT_24H EXPECTED_GB_P10` is 0, as no p10 is totalled.
 
 ### For developers
 

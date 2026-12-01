@@ -9,7 +9,8 @@ target's packets (targets/CONSTELLATION/cmd_tlm/tlm.txt):
     NEXT_PASS         the next predicted pass and its expected GB, and whether it is at risk
                       as the Platform says (AT_RISK), against the contract minimum
     NEXT_PASS_<NAME>  the same for each satellite the plugin's `satellites` variable names
-    NEXT_24H          passes and expected GB over the next 24 hours, and how many are at risk
+    NEXT_24H          passes and expected GB over the day from when the run was made, as the
+                      API totals them (only once it serves totals), and how many are at risk
     SWAP              the soonest rain-fade swap to decide, as advice (add a backup pass or move to
                       it), its backup's AOS, LOS and GB, the gain, and minutes left (limits go
                       yellow, then red)
@@ -244,10 +245,11 @@ def documents(
     blocks: list[str],
     index: dict[str, Any],
     now: datetime,
+    totals: dict[str, Any] | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """The run as the Constellation Forecast view reads it: workflow-<slug>.json, and index.json
-    with this workflow's entry replaced. Kept identical to publish_widget() in the Yamcs bridge
-    (a test compares them)."""
+    """The run as the Constellation Forecast view reads it: workflow-<slug>.json, with the run's
+    totals as the API serves them, and index.json with this workflow's entry replaced. Kept
+    identical to publish_widget() in the Yamcs bridge (a test compares them)."""
     slug = resource.get("constellation.workflow") or "workflow"
     entry = {
         "workflow": slug,
@@ -261,7 +263,7 @@ def documents(
     workflows = {w["workflow"]: w for w in index.get("workflows", [])}
     workflows[slug] = entry
     return {
-        f"workflow-{slug}.json": {**entry, "items": items},
+        f"workflow-{slug}.json": {**entry, "totals": totals, "items": items},
         "index.json": {"workflows": sorted(workflows.values(), key=lambda w: w["workflow"])},
     }
 
@@ -274,12 +276,15 @@ def bucket() -> tuple[Any, str]:
 
 
 def publish_documents(
-    resource: dict[str, Any], items: list[dict[str, Any]], blocks: list[str]
+    resource: dict[str, Any],
+    items: list[dict[str, Any]],
+    blocks: list[str],
+    totals: dict[str, Any] | None = None,
 ) -> None:
     client, name = bucket()
     found = client.get_object(bucket=name, key=f"{DOCS}/index.json")
     index = json.loads(found["Body"].read()) if found else {}
-    for key, doc in documents(resource, items, blocks, index, datetime.now(UTC)).items():
+    for key, doc in documents(resource, items, blocks, index, datetime.now(UTC), totals).items():
         body = json.dumps(doc).encode()
         client.put_object(
             bucket=name, key=f"{DOCS}/{key}", body=body, content_type="application/json"
@@ -553,17 +558,20 @@ def packets(
     minimum: float | None = None,
     satellites: dict[str, str] | None = None,
     waiting: list[dict[str, Any]] | None = None,
+    day: dict[str, Any] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """The CONSTELLATION packets for what is forecast now, from spec items: values only, ready to
     inject. `pending` is how many swaps the newest swap run holds for approval in Constellation,
     `minimum` the workspace's contract minimum in GB, `satellites` those with a NEXT_PASS packet
-    of their own (Constellation id to COSMOS name), and `waiting` the actions read from
-    GET /predictions/actions (None: no HELD packet)."""
+    of their own (Constellation id to COSMOS name), `waiting` the actions read from
+    GET /predictions/actions (None: no HELD packet), and `day` the pass run's totals.next_24h as
+    the API serves it: NEXT_24H's passes and GB are its satellites', which overlap nowhere, never
+    the passes summed here (None: no NEXT_24H)."""
     upcoming = sorted(
         (p for p in passes if datetime.fromisoformat(p["until"]) > now),
         key=lambda p: p["target_at"],
     )
-    day = [
+    upcoming_day = [
         p for p in upcoming if datetime.fromisoformat(p["target_at"]) < now + timedelta(hours=24)
     ]
     open_swaps = sorted(
@@ -571,15 +579,21 @@ def packets(
         key=lambda s: s["action"]["deadline"],
     )
     out: dict[str, dict[str, Any]] = {
-        "NEXT_24H": {
-            "PASSES": len(day),
-            "EXPECTED_GB_P10": round(sum(results.expected_gb(p)["p10"] for p in day), 3),
-            "EXPECTED_GB_P50": round(sum(results.expected_gb(p)["p50"] for p in day), 3),
-            "AT_RISK": sum(at_risk(p, minimum) for p in day),
-        },
         "NEXT_PASS": {**NO_PASS, "CONTRACT_MIN_GB": float(minimum or 0.0)},
         "SWAP": {**NO_SWAP, "PENDING": pending},
     }
+    if day is not None:
+        satellites_day = day["by_satellite"].values()
+        out = {
+            "NEXT_24H": {
+                "PASSES": sum(s["counted_passes"] for s in satellites_day),
+                # Deprecated: the API totals no p10.
+                "EXPECTED_GB_P10": 0.0,
+                "EXPECTED_GB_P50": round(sum(s["gb"] for s in satellites_day), 3),
+                "AT_RISK": sum(at_risk(p, minimum) for p in upcoming_day),
+            },
+            **out,
+        }
     if waiting is not None:
         out["HELD"] = held_packet(waiting, now)
     # The next AOS, as the Forecast tool shows it: a pass already under way counts in the day only.
@@ -634,6 +648,8 @@ class Forecast:
         self.held: list[str | None] = []
         self.capacity: list[dict[str, Any]] | None = None
         self.plans: list[dict[str, Any]] | None = None
+        # The pass run's totals.next_24h as the API serves it; None when it serves none.
+        self.day: dict[str, Any] | None = None
         self.run: dict[str, Any] = {}
         # Approvals already reported carried out, by decision: each run shows them again.
         self.acted: dict[str, str] = {}
@@ -644,7 +660,12 @@ class Forecast:
         self.swap_workflows: list[str] = []
         self.waiting: list[dict[str, Any]] = []
 
-    def take(self, resource: dict[str, Any], items: list[dict[str, Any]]) -> int:
+    def take(
+        self,
+        resource: dict[str, Any],
+        items: list[dict[str, Any]],
+        totals: dict[str, Any] | None = None,
+    ) -> int:
         answers = resource.get("constellation.template") or results.kind(items)
         if answers == "rain-fade-swap":
             self.swaps = swap_items(items)
@@ -658,6 +679,7 @@ class Forecast:
             self.plans = modcod_plans(items)
         elif answers == "pass-yield":
             self.passes = priced_passes(items)
+            self.day = (totals or {}).get("next_24h")
         self.run = {
             "WORKFLOW": resource.get("constellation.workflow") or "",
             "TEMPLATE": answers,
@@ -691,6 +713,7 @@ class Forecast:
             self.minimum,
             SATELLITES,
             self.waiting if self.swap_workflows else None,
+            self.day,
         )
         if self.passes is None:
             for name in [n for n in out if n == "NEXT_24H" or n.startswith("NEXT_PASS")]:
@@ -1243,7 +1266,10 @@ def main() -> None:
                     if bad := len(items) - len(good):
                         applied["malformed"] = applied.get("malformed", 0) + bad
                     items = good
-                    applied["forecasts"] += forecast.take(resource, items)
+                    totals = results.run_totals(
+                        call, resource.get("constellation.run_id"), lambda m: note(said, m)
+                    )
+                    applied["forecasts"] += forecast.take(resource, items, totals)
                     # Approved swaps it shows as approved advice: the platform shows them acted on.
                     shown = f"shown in the {TARGET} SWAP packet"
                     if acted := results.first_acted(
@@ -1252,7 +1278,7 @@ def main() -> None:
                         applied["acted"] = applied.get("acted", 0) + acted
                     widget = output_of(resource).get("widget") or {}
                     if widget.get("on"):
-                        publish_documents(resource, items, widget["blocks"])
+                        publish_documents(resource, items, widget["blocks"], totals)
                         applied["widget_updates"] = applied.get("widget_updates", 0) + 1
                 applied["parameters"] = forecast.publish(datetime.now(UTC))
                 refreshed = time.time()

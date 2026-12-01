@@ -420,3 +420,29 @@ def test_a_redirect_never_takes_the_api_key_elsewhere_and_other_calls_still_foll
     finally:
         s1.shutdown()
         s2.shutdown()
+
+
+def test_a_runs_totals_are_read_as_the_api_serves_them_and_none_when_it_serves_none():
+    """Bridges show the API's totals, never their own sums: overlapping passes of one radio or
+    antenna count once only there. A run from before the API served them has none."""
+    totals = {"overall": {"gb": 12.5}}
+    asked: list[str] = []
+
+    def call(method, path):
+        asked.append(path)
+        return {"items": [], "totals": totals}
+
+    assert results.run_totals(call, "run_1", print) == totals
+    assert asked == ["/predictions?run_id=run_1&page_records=1"]
+    assert results.run_totals(lambda m, p: {"items": []}, "run_1", print) is None
+    assert results.run_totals(call, None, print) is None
+
+
+def test_a_failed_totals_read_is_logged_and_shows_nothing():
+    said: list[str] = []
+
+    def down(method, path):
+        raise OSError("unreachable")
+
+    assert results.run_totals(down, "run_1", said.append) is None
+    assert said == ["could not read the totals of run run_1 (OSError: unreachable): showing none"]

@@ -40,6 +40,8 @@ class FakeYamcs:
         # api_headers.
         self.api_refusal: tuple[str, int, bytes] | None = None
         self.api_headers = Message()
+        # What GET /predictions?run_id= serves as the run's totals (None: none, as before).
+        self.totals: dict | None = None
 
     def __call__(self, method, url, body: Any = None, headers=None, raw=None):
         if url.startswith(API):
@@ -47,6 +49,8 @@ class FakeYamcs:
             if self.api_refusal and self.api_refusal[0] in url:
                 _, status, answer = self.api_refusal
                 raise urllib.error.HTTPError(url, status, "", self.api_headers, io.BytesIO(answer))
+            if "/predictions?run_id=" in url and self.totals is not None:
+                return {"items": [], "totals": self.totals}
             return None
         path = url.split("/api", 1)[1]
         if self.refuse and self.refuse in path and self.times != 0:
@@ -546,17 +550,56 @@ def test_the_parameters_are_the_next_pass_of_the_newest_run(bridge):
     passes = module.priced_passes([PASS, SWAP, unpriced], TOKENS)
     assert list(passes) == ["pass_1"]
     got = module.summary(list(passes.values()), datetime(2026, 11, 5, 9, tzinfo=UTC))
-    assert got["passes_next_24h"] == 1
     assert got["next_pass_expected_gb_p50"] == 10.0
     assert got["next_pass_max_elevation"] == 40.0
     assert got["next_pass_aos"] == PASS["target_at"]
+
+
+DAY_TOTALS = {
+    "overall": {"passes": 4, "counted_passes": 3, "gb": 15.75, "minutes": 21.0},
+    "next_24h": {
+        "from": "2026-11-05T09:00:00+00:00",
+        "to": "2026-11-06T09:00:00+00:00",
+        "complete": True,
+        "by_satellite": {
+            "sat-1": {"passes": 3, "counted_passes": 2, "gb": 12.5, "minutes": 16.0},
+            "sat-2": {"passes": 1, "counted_passes": 1, "gb": 3.25, "minutes": 5.0},
+        },
+    },
+}
+
+
+def test_the_next_24h_parameters_are_the_apis_totals_never_a_sum_of_passes(bridge):
+    """Overlapping passes of one radio count once by the API's rule: the bridge never adds up
+    the passes it holds. A run with no totals served sets neither parameter."""
+    module, _ = bridge
+    overlapping = {**PASS, "entity": {**PASS["entity"], "id": "pass_2"}}
+    passes = module.priced_passes([PASS, overlapping], TOKENS)
+    now = datetime(2026, 11, 5, 9, tzinfo=UTC)
+    got = module.summary(list(passes.values()), now, DAY_TOTALS)
+    assert got["passes_next_24h"] == 3 and got["expected_gb_next_24h_p50"] == 15.75
+    without = module.summary(list(passes.values()), now, None)
+    assert "passes_next_24h" not in without and "expected_gb_next_24h_p50" not in without
+    assert without["next_pass_expected_gb_p50"] == 10.0
+
+
+def test_a_run_reads_its_totals_for_the_parameters_and_the_forecast_page(bridge):
+    module, yamcs = bridge
+    yamcs.totals = DAY_TOTALS
+    module.deliver(entry([PASS], widget={"on": True, "blocks": ["tiles"]}), {})
+    assert ("GET", "/predictions?run_id=run_1&page_records=1", None) in yamcs.sent
+    (doc,) = yamcs.objects("workflow-w.json")
+    assert doc["totals"] == DAY_TOTALS
+    batch = [w for m, p, w in yamcs.writes if p.endswith("parameters:batchSet")][-1]
+    set_ = {r["id"]["name"].rsplit("/", 1)[1]: r["value"] for r in batch["request"]}
+    assert set_["expected_gb_next_24h_p50"] == {"type": "FLOAT", "floatValue": 15.75}
 
 
 def test_the_delivery_report_names_the_run_and_what_was_written(bridge):
     module, yamcs = bridge
     module.deliver(entry([PASS]), {})
     module.report("20261105T060003.479811#run_1")
-    ((_, path, body),) = yamcs.sent
+    ((_, path, body),) = [s for s in yamcs.sent if s[0] == "POST"]
     assert path == "/predictions/feed/deliveries"
     assert (body["consumer"], body["run_id"], body["applied"]["events"]) == (
         "yamcs-bridge",

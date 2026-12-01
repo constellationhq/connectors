@@ -657,21 +657,23 @@ def priced_passes(found: list[dict[str, Any]], tokens: dict[str, str]) -> dict[s
     return out
 
 
-def summary(passes: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
-    """The /ConstellationForecast parameters from the newest run's priced passes."""
+def summary(
+    passes: list[dict[str, Any]], now: datetime, totals: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """The /ConstellationForecast parameters from the newest run's priced passes and its totals.
+    The next 24 hours are the API's (totals.next_24h, the day from when the run was made): its
+    satellites' counted passes and GB, which overlap nowhere, never the passes summed here. A run
+    with no totals served sets neither."""
     upcoming = sorted(
         (p for p in passes if datetime.fromisoformat(p["item"]["until"]) > now),
         key=lambda p: p["item"]["target_at"],
     )
-    day = [
-        p
-        for p in upcoming
-        if datetime.fromisoformat(p["item"]["target_at"]) < now + timedelta(hours=24)
-    ]
-    values: dict[str, Any] = {
-        "passes_next_24h": len(day),
-        "expected_gb_next_24h_p50": round(sum(p["values"]["expected_gb.p50"] for p in day), 3),
-    }
+    values: dict[str, Any] = {}
+    day = (totals or {}).get("next_24h")
+    if day:
+        satellites = day["by_satellite"].values()
+        values["passes_next_24h"] = sum(s["counted_passes"] for s in satellites)
+        values["expected_gb_next_24h_p50"] = round(sum(s["gb"] for s in satellites), 3)
     if upcoming:
         nxt, entity = upcoming[0]["values"], upcoming[0]["item"]["entity"]
         values |= {
@@ -689,13 +691,18 @@ def summary(passes: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
 
 
 _bucket_ready: list[bool] = []
+# The totals of the run the parameters show, read again with them on every refresh.
+_totals: dict[str, dict[str, Any] | None] = {}
 
 
 def publish_widget(
-    resource: dict[str, Any], batch: list[dict[str, Any]], widget: dict[str, Any]
+    resource: dict[str, Any],
+    batch: list[dict[str, Any]],
+    widget: dict[str, Any],
+    totals: dict[str, Any] | None = None,
 ) -> None:
-    """The run's results and layout where the Constellation Forecast page reads them: one object
-    per workflow, plus an index of workflows."""
+    """The run's results, its totals as the API serves them and the layout where the
+    Constellation Forecast page reads them: one object per workflow, plus an index of workflows."""
     if not _bucket_ready:
         names = [b["name"] for b in yamcs("GET", "/storage/buckets").get("buckets", [])]
         if BUCKET not in names:
@@ -715,7 +722,7 @@ def publish_widget(
     yamcs(
         "POST",
         f"{objects}/workflow-{slug_}.json",
-        raw=json.dumps({**entry, "items": batch}).encode(),
+        raw=json.dumps({**entry, "totals": totals, "items": batch}).encode(),
         kind="application/json",
     )
     try:
@@ -898,15 +905,22 @@ def deliver(entry: dict[str, Any], latest: dict[str, Any]) -> dict[str, Any]:
         try:
             # A pass-yield run is the whole forecast for its window: the parameters are that run's.
             passes = priced_passes(good, tokens)
-            if passes and mapping["parameters"]["on"]:
+            parameters = bool(passes) and mapping["parameters"]["on"]
+            widget = output.get("widget")
+            totals = (
+                results.run_totals(constellation, run["run_id"], log)
+                if parameters or (widget and widget["on"])
+                else None
+            )
+            if parameters:
                 latest = passes
+                _totals["latest"] = totals
                 ensure_parameter_list()
-                values = summary(list(latest.values()), datetime.now(UTC))
+                values = summary(list(latest.values()), datetime.now(UTC), totals)
                 set_parameters(values)
                 wrote("parameters", len(values))
-            widget = output.get("widget")
             if widget and widget["on"]:
-                publish_widget(resource, good, widget)
+                publish_widget(resource, good, widget, totals)
         except results.MALFORMED as exc:
             log(
                 f"skipped the parameters and widget of run {run['run_id']}: an item is"
@@ -1058,7 +1072,7 @@ def main() -> None:
             if caught_up and load_cursor() == cursor and saved_cursor() != cursor:
                 latest = republish(cursor, latest)
             if caught_up and latest:
-                set_parameters(summary(list(latest.values()), datetime.now(UTC)))
+                set_parameters(summary(list(latest.values()), datetime.now(UTC), _totals.get("latest")))
             failed, said = 0, ""
         except Refused as exc:
             # Said once; a restart loop or a poll every few seconds would only re-hit the refusal.
