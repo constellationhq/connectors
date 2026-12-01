@@ -793,7 +793,8 @@ def pass_row(p: dict[str, Any], floor: float, now: datetime) -> dict[str, Any]:
         f"pass|{e['id']}",
         f"Pass {e['satellite_id']} · {p['target_at'][11:16]}Z · {gb:.1f} GB"
         + ("" if ok else " · below floor"),
-        f"{gb:.1f} GB expected {'clears' if ok else 'is below'} the {floor:.1f} GB floor"
+        f"{gb:.1f} GB expected"
+        + (f" {'clears' if ok else 'is below'} the {floor:.1f} GB floor" if floor else "")
         + (f"; max elevation {elevation:.0f}°" if elevation is not None else "")
         + f"; LOS {p['until'][11:16]}Z; run {p.get('provenance', {}).get('run_id')}",
         now,
@@ -834,8 +835,8 @@ def antenna_entity(
     swaps = forecast.open_swaps(antenna, now)
     upcoming = forecast.upcoming(antenna, now)
     summary = " · ".join(
-        f"{p['entity']['satellite_id']} {p['target_at'][11:16]}Z {gb_of(p):.1f} GB "
-        + ("ok" if gb_of(p) >= floor else f"below the {floor:.1f} GB floor")
+        f"{p['entity']['satellite_id']} {p['target_at'][11:16]}Z {gb_of(p):.1f} GB"
+        + ("" if not floor else " ok" if gb_of(p) >= floor else f" below the {floor:.1f} GB floor")
         for p in upcoming
     )
     rows = (

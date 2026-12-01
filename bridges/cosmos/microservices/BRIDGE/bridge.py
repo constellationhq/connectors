@@ -159,9 +159,14 @@ STRING_BYTES = {
 
 
 def fit(values: dict[str, Any]) -> dict[str, Any]:
-    """The values with each string cut to its item's bytes, never mid-character."""
+    """The values with each string cut to its item's bytes, never mid-character, and each float
+    rounded to 3 decimals, finer than any item shows, so none reads with float noise."""
     return {
-        k: v.encode()[: STRING_BYTES[k]].decode(errors="ignore") if k in STRING_BYTES else v
+        k: v.encode()[: STRING_BYTES[k]].decode(errors="ignore")
+        if k in STRING_BYTES
+        else round(v, 3)
+        if isinstance(v, float)
+        else v
         for k, v in values.items()
     }
 
@@ -366,6 +371,7 @@ NO_CAPACITY: dict[str, Any] = {
     "GB_P50": 0.0,
     "TIGHTEST_ANTENNA": "NONE",
     "TIGHTEST_GB_P50": 0.0,
+    "PARTIAL_DAY": "NO",
 }
 NO_MODCOD: dict[str, Any] = {
     "SATELLITE": "NONE",
@@ -427,6 +433,8 @@ def capacity_packet(items: list[dict[str, Any]], now: datetime) -> dict[str, Any
         "GB_P50": round(sum(r["value"]["p50"] for r in rows), 3),
         "TIGHTEST_ANTENNA": tightest["entity"]["id"],
         "TIGHTEST_GB_P50": round(tightest["value"]["p50"], 3),
+        # The run's window covers only part of the day: its numbers are that part's.
+        "PARTIAL_DAY": "YES" if any(r["value"].get("partial_day") for r in rows) else "NO",
     }
 
 
@@ -809,7 +817,8 @@ class Delivered:
         self.readings: dict[str, list[list[float]]] = {}
         # pass id -> the pass, from the forecast, until it is measured or given up.
         self.watch: dict[str, dict[str, Any]] = {}
-        # pass id -> when its record was sent, kept 7 days so no pass is sent twice.
+        # pass id -> when its record was sent or it was given up, kept 7 days so no pass is
+        # sent, or said given up, twice.
         self.sent: dict[str, float] = {}
         # The key Constellation refused telemetry:write for; sending waits for another.
         self.refused = ""
@@ -924,9 +933,8 @@ class Delivered:
                 records.append((pid, record))
         return records, dropped
 
-    def drop(self, pids: dict[str, str]) -> None:
-        for pid in pids:
-            self.watch.pop(pid, None)
+    def drop(self, pids: dict[str, str], now_s: float) -> None:
+        self.mark_sent(list(pids), now_s)
 
     def mark_sent(self, pids: list[str], now_s: float) -> None:
         for pid in pids:
@@ -957,7 +965,7 @@ def measure_delivered(delivered: Delivered, forecast: Forecast, key: str, said: 
     records, dropped = delivered.due(now)
     for pid, why in dropped.items():
         log(f"no outcome for {pid}: {why}")
-    delivered.drop(dropped)
+    delivered.drop(dropped, now.timestamp())
     if not records or key == delivered.refused:
         return bool(dropped)
     try:

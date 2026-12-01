@@ -384,6 +384,8 @@ def test_the_api_source_reads_only_the_newest_run_of_each_workflow_whole(tmp_pat
     first, then = got["first"], got["then"]
     assert first["index"] == ["v", "w"] and first["runs"]["x"] == "none yet"
     assert first["runs"]["w"]["run_id"] == "c2#r2" and first["runs"]["w"]["items"] == newer
+    # When the run was made, as its records say, not when this page happened to read it.
+    assert first["runs"]["w"]["delivered_at"] == "2026-11-05T00:00:00.000Z"
     assert first["runs"]["v"]["items"] == v and first["runs"]["v"]["count"] == 5
     assert first["runs"]["v"]["blocks"] and "items" not in str(first["index"])
     for _, _, query in first_calls + feed.calls:

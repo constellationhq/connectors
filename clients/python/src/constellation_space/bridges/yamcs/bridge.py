@@ -939,6 +939,13 @@ def workflows_of(entry: dict[str, Any]) -> set[str]:
     }
 
 
+def runs_of(entry: dict[str, Any]) -> set[str]:
+    return {
+        r.get("constellation.run_id") or ""
+        for r, _ in results.unpack(entry["otlp"], CONSUMER, lambda _: None)
+    }
+
+
 def republish(upto: str, latest: dict[str, Any]) -> dict[str, Any]:
     """Yamcs lost what this bridge made (a restart without persistent storage): makes it again
     and applies the newest run of every workflow up to cursor `upto` once more, so the page and
@@ -968,7 +975,8 @@ def catch_up(cursor: str) -> Iterator[tuple[str, dict[str, Any] | None]]:
     """The runs after `cursor`, each as (its cursor, the run to apply), read 20 at a time and
     each read whole only when it is applied. A run whose every workflow has a newer run among
     those 20 is superseded: it comes with None, so the cursor passes it but nothing is written,
-    and downtime does not replay old approvals. The newest run of each workflow is applied."""
+    and downtime does not replay old approvals; the log says so, unless the run itself is
+    published again later. The newest run of each workflow is applied."""
     after = cursor
     while True:
         page = runs_after(after)
@@ -977,10 +985,13 @@ def catch_up(cursor: str) -> Iterator[tuple[str, dict[str, Any] | None]]:
         if not page["entries"]:
             return
         workflows = [workflows_of(entry) for entry in page["entries"]]
+        runs = [runs_of(entry) for entry in page["entries"]]
         for n, entry in enumerate(page["entries"]):
             if not workflows[n]:
                 yield entry["cursor"], entry
             elif workflows[n] <= set().union(*workflows[n + 1 :]):
+                if not runs[n] <= set().union(*runs[n + 1 :]):
+                    log(f"skipped run {entry['cursor']}: a newer run of its workflow follows")
                 yield entry["cursor"], None
             else:
                 yield entry["cursor"], whole_run(entry["cursor"])
@@ -1051,9 +1062,7 @@ def main() -> None:
             caught_up = True
             for reached, entry in catch_up(cursor):
                 caught_up = False
-                if entry is None:
-                    log(f"skipped run {reached}: a newer run of its workflow follows")
-                else:
+                if entry is not None:
                     try:
                         latest = deliver(entry, latest)
                     except urllib.error.HTTPError as exc:

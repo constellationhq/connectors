@@ -2011,3 +2011,16 @@ def test_a_pass_entity_says_where_the_pass_comes_from(bridge):
         "Source: a continuous slot of one UTC day.",
         "Source: computed from orbits.",
     ]
+
+
+def test_with_no_floor_nothing_claims_a_pass_clears_one(bridge):
+    """A mapping with no floor (0 GB) holds a pass to nothing: no "ok", no "0.0 GB floor"."""
+    module, lattice = bridge
+    forecast = module.Forecast()
+    module.deliver(entry([item(12.4)], min_p10_gb=0), forecast)
+    module.publish([STATION], forecast, {})
+    service = served(module, lattice)
+    (row,) = [r for r in service["health"]["components"] if r["name"].startswith("Pass ")]
+    assert row["messages"][0]["message"].startswith("12.4 GB expected; ")
+    assert "12.4 GB. Task" in service["description"]
+    assert "floor" not in json.dumps(service["health"]) + service["description"]

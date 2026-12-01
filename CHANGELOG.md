@@ -20,6 +20,15 @@
   slot of one UTC day): COSMOS `NEXT_PASS` gains `SOURCE` (appended, so earlier items keep their
   place), Yamcs timeline items a `source` property, Lattice pass entities a "Source:" sentence,
   and the Forecast view's ledger a Source line.
+- COSMOS: `CAPACITY` gains `PARTIAL_DAY`, `YES` when the run's window covers only part of the
+  day, so its numbers are that part's (appended). Every FLOAT item is 64-bit and every injected
+  float is rounded to 3 decimals, so scripts and Data Extractor read 10.123, not 10.12300014. A
+  pass given up for outcomes is logged once, not every poll.
+- Open MCT (`api` source): a run's time is when it was made, not when the page read it.
+- Yamcs: a run published again (an approval added to it) is passed over without logging "a newer
+  run of its workflow follows".
+- Lattice: with no floor (0 GB), the antenna and its status rows no longer say a pass is "ok" or
+  "clears the 0.0 GB floor".
 
 ### For developers
 

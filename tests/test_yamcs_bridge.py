@@ -1038,11 +1038,13 @@ def test_events_carry_the_runs_own_time_not_now(bridge):
 def runs_feed(monkeypatch, module, runs):
     """The bridge's feed as the API serves it: one run per page, after the cursor given."""
     feed = [{**entry([PASS]), "cursor": f"c{n}#{rid}"} for n, (rid, wf) in enumerate(runs)]
-    for e, (_, wf) in zip(feed, runs):
+    for e, (rid, wf) in zip(feed, runs):
         for logs in e["otlp"]["resourceLogs"]:
             for kv in logs["resource"]["attributes"]:
                 if kv["key"] == "constellation.workflow":
                     kv["value"] = {"stringValue": wf}
+                if kv["key"] == "constellation.run_id":
+                    kv["value"] = {"stringValue": rid}
 
     monkeypatch.setattr(module, "constellation", feed_api(feed))
     return feed
@@ -1053,6 +1055,20 @@ def test_a_catch_up_applies_only_the_newest_run_of_each_workflow(bridge, monkeyp
     runs_feed(monkeypatch, module, [("r1", "a"), ("r2", "a"), ("r3", "b"), ("r4", "a")])
     got = [(c, e and e["cursor"]) for c, e in module.catch_up("")]
     assert got == [("c0#r1", None), ("c1#r2", None), ("c2#r3", "c2#r3"), ("c3#r4", "c3#r4")]
+
+
+def test_a_run_published_again_is_skipped_without_saying_a_newer_run_follows(
+    bridge, monkeypatch, capsys
+):
+    """Constellation publishes a run again (an approval added to it): the earlier copy is passed
+    over, but no newer run follows it, so the log does not say one does."""
+    module, _ = bridge
+    runs_feed(monkeypatch, module, [("r1", "a"), ("r1", "a")])
+    assert [e is None for _, e in module.catch_up("")] == [True, False]
+    assert "newer run" not in capsys.readouterr().out
+    runs_feed(monkeypatch, module, [("r1", "a"), ("r2", "a")])
+    list(module.catch_up(""))
+    assert "skipped run c0#r1: a newer run of its workflow follows" in capsys.readouterr().out
 
 
 def test_a_live_run_is_applied_as_it_arrives(bridge, monkeypatch):

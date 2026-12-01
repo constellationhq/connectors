@@ -443,6 +443,7 @@ def test_capacity_and_modcod_packets_say_what_operators_need(bridge):
         "GB_P50": 52.5,
         "TIGHTEST_ANTENNA": "ant-2",
         "TIGHTEST_GB_P50": 12.5,
+        "PARTIAL_DAY": "NO",
     }
     modcod = module.modcod_packet(plans, NOW)
     assert (
@@ -1863,3 +1864,41 @@ def test_the_next_pass_says_where_the_pass_comes_from(bridge):
     slot["entity"]["source"] = "computed:continuous"
     assert module.pass_values(slot, None)["SOURCE"] == "computed:continuous"
     assert module.NO_PASS["SOURCE"] == ""
+
+
+def test_a_pass_given_up_is_logged_once_not_every_poll(bridge, monkeypatch, capsys):
+    module, _ = bridge
+    forecast = module.Forecast()
+    forecast.passes = [item(-1, 10)]
+    outcomes = module.Delivered({"sat-1": "SAT1_INT"})
+    monkeypatch.setattr(module, "datetime", type("D", (datetime,), {"now": staticmethod(lambda tz=None: NOW)}))
+    monkeypatch.setattr(module, "rxbytes", lambda name: 1000)
+    for _ in range(3):
+        module.measure_delivered(outcomes, forecast, "k", set())
+    assert capsys.readouterr().out.count("no outcome for p-1") == 1
+
+
+def test_capacity_says_when_the_run_covers_only_part_of_the_day(bridge):
+    """A run whose window starts mid-day totals only that part: CAPACITY says so, as the API's
+    partial_day does, rather than pass it off as the day's capacity."""
+    module, _ = bridge
+    part = capacity_day("ant-1", TODAY, 20.0)
+    part["value"]["partial_day"] = True
+    capacity = module.capacity_packet([part, capacity_day("ant-2", TODAY, 12.5)], NOW)
+    assert capacity["PARTIAL_DAY"] == "YES"
+    assert module.NO_CAPACITY["PARTIAL_DAY"] == "NO"
+    states = [line.split()[1] for line in TLM.read_text().splitlines() if line.strip().startswith("STATE ")]
+    assert {"NO", "YES"} <= set(states)
+
+
+def test_every_float_is_64_bit_and_rounded_so_none_reads_with_float32_noise():
+    """A 32-bit FLOAT of 10.123 reads 10.12300014 in scripts and Data Extractor."""
+    assert {(p, i) for p, i, bits, kind in tlm_items() if kind == "FLOAT" and bits != 64} == set()
+
+
+def test_injected_floats_are_rounded_to_three_decimals(bridge):
+    module, _ = bridge
+    assert module.fit({"EXPECTED_GB_P50": 10.123456789, "PASSES": 3}) == {
+        "EXPECTED_GB_P50": 10.123,
+        "PASSES": 3,
+    }
