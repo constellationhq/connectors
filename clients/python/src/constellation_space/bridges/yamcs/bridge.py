@@ -14,6 +14,9 @@ resources for its own connection (CONSUMER) and nothing else:
                 (tagged constellation-bridge) that the workflow's newest run no longer carries,
                 only inside that run's window and never one that already started
     parameters  the next pass and the next 24 h under /ConstellationForecast (bridges/yamcs/widget)
+    alerts      each contract-minimum (SLA) alert, its own feed entry: one event (WARNING at
+                risk, CRITICAL missed, INFO once an at-risk one clears) and the minimum_*
+                parameters set to it, once per alert key (FIRED_FILE)
     widget      the run's results and the page layout, as a JSON object in the Yamcs bucket the
                 Constellation Forecast page reads (bridges/yamcs/widget)
 
@@ -35,6 +38,7 @@ Stdlib only, so it runs on any Python 3.12 image.
 """
 
 import json
+import math
 import os
 import re
 import sys
@@ -81,6 +85,8 @@ CURSOR_FILE = f"{STATE_DIR}/yamcs-bridge-cursor.txt"
 NEWEST_FILE = f"{STATE_DIR}/yamcs-bridge-newest.json"
 # The last event written per item (_sent), so a restart writes no event Yamcs already holds.
 SENT_FILE = f"{STATE_DIR}/yamcs-bridge-sent.json"
+# The SLA alerts already written, by key (results.unfired), so a restart writes none twice.
+FIRED_FILE = f"{STATE_DIR}/yamcs-bridge-sla.json"
 # How long an item's last event is remembered after its day.
 KEEP_SENT = timedelta(days=8)
 
@@ -339,6 +345,56 @@ def save_sent() -> None:
 
 _sent = load_sent()
 _acted = results.Acted(ACTED_FILE)
+
+
+def load_fired() -> dict[str, str]:
+    try:
+        with open(FIRED_FILE) as f:
+            return json.load(f)
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+_fired = load_fired()
+
+
+AMOUNTS = ("target", "forecast", "delivered", "shortfall")
+
+
+def send_alert(alert: dict[str, Any]) -> None:
+    """One SLA alert: its event and the minimum_* parameters, its numbers as the API sent them;
+    then kept in FIRED_FILE. A Yamcs 4xx skips it, logged; a 5xx is raised, so it is sent again."""
+    values = results.sla_values(alert)
+    event = {
+        "message": results.sla_text(alert),
+        "type": alert["kind"],
+        "severity": results.sla_level(alert),
+        "source": "Constellation",
+    }
+    if values["raised_at"]:
+        event["time"] = values["raised_at"]
+    try:
+        yamcs("POST", f"/archive/{INSTANCE}/events", event)
+        ensure_parameter_list()
+        # Every one set, so none is left over from an earlier alert: an amount the alert lacks
+        # (forecast on a missed minimum) is NaN, a text empty.
+        set_parameters(
+            {
+                k if k.startswith("minimum") else f"minimum_{k}": math.nan
+                if v is None and k in AMOUNTS
+                else "" if v is None else v
+                for k, v in values.items()
+            }
+        )
+        log(f"SLA alert {alert['key']}: {event['severity']} event and minimum_* parameters")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404 or exc.code >= 500:
+            raise
+        log(f"skipped SLA alert {alert['key']}: Yamcs refused it (HTTP {exc.code})")
+    _fired[alert["key"]] = results.fired_until(alert)
+    with open(f"{FIRED_FILE}.tmp", "w") as f:
+        json.dump(_fired, f)
+    os.replace(f"{FIRED_FILE}.tmp", FIRED_FILE)
 
 
 # Yamcs severities a mapping may name, lowest first.
@@ -622,9 +678,10 @@ def ensure_parameter_list() -> None:
 def set_parameters(values: dict[str, Any]) -> None:
     def typed(v: Any) -> dict[str, Any]:
         if isinstance(v, float):
-            return {"type": "FLOAT", "floatValue": v}
+            # Protobuf's JSON names a NaN float "NaN"; JSON itself has none.
+            return {"type": "FLOAT", "floatValue": v if v == v else "NaN"}
         if isinstance(v, int):
-            return {"type": "UINT32", "uint32Value": v}
+            return {"type": "UINT32", "uint32Value": int(v)}
         return {"type": "STRING", "stringValue": str(v)}
 
     yamcs(
@@ -854,6 +911,9 @@ def deliver(entry: dict[str, Any], latest: dict[str, Any]) -> dict[str, Any]:
     its retries) or outage is raised: the run is not acked, and the next poll delivers it again."""
     written.clear()
     outcomes.clear()
+    # An SLA alert entry is no run: nothing to apply or report (written stays empty).
+    for alert in results.unfired(results.sla_alerts(entry["otlp"], CONSUMER, log), _fired):
+        send_alert(alert)
     for resource, found in results.unpack(entry["otlp"], CONSUMER, log):
         output = json.loads(resource.get("constellation.output") or "{}")
         system = resource.get("constellation.system")

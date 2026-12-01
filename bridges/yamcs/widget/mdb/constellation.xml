@@ -15,6 +15,7 @@
       </FloatParameterType>
       <IntegerParameterType name="count" signed="false"/>
       <StringParameterType name="text"/>
+      <FloatParameterType name="amount"/>
     </ParameterTypeSet>
     <ParameterSet>
       <Parameter name="next_pass_expected_gb_p10" parameterTypeRef="gigabytes" shortDescription="Deprecated, kept only so layouts do not break. Read next_pass_expected_gb_p50">
@@ -45,6 +46,63 @@
         <ParameterProperties dataSource="local"/>
       </Parameter>
       <Parameter name="feed_cursor" parameterTypeRef="text">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_kind" parameterTypeRef="text" shortDescription="The latest contract-minimum alert: minimum_at_risk or minimum_missed">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_cleared" parameterTypeRef="count" shortDescription="1 when that at-risk alert cleared (the period recovered or closed)">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_key" parameterTypeRef="text" shortDescription="Its alert key">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_id" parameterTypeRef="text" shortDescription="The contract minimum it is about">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_satellite" parameterTypeRef="text" shortDescription="Its satellite">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_band" parameterTypeRef="text" shortDescription="Its band, empty for every band">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_period" parameterTypeRef="text" shortDescription="day, week or month">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_period_start" parameterTypeRef="text" shortDescription="The period's start, UTC">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_period_end" parameterTypeRef="text" shortDescription="The period's end (exclusive), UTC">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_measure" parameterTypeRef="text" shortDescription="gb_delivered, contacts or minutes">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_unit" parameterTypeRef="text" shortDescription="GB, contacts or minutes: the unit of the amounts">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_target" parameterTypeRef="amount" shortDescription="The minimum for the period">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_forecast" parameterTypeRef="amount" shortDescription="At risk: the forecast for the whole period. NaN on a missed one">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_delivered" parameterTypeRef="amount" shortDescription="Missed: what the pass logs say was delivered. NaN on an at-risk one">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_shortfall" parameterTypeRef="amount" shortDescription="The target less the forecast or delivered amount">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_deadline" parameterTypeRef="text" shortDescription="At risk: when to decide on the backups by, UTC; empty otherwise">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_evidence" parameterTypeRef="text" shortDescription="The pass ids behind it: at risk, those driving the shortfall; missed, those failed, missed or unlogged">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_run_id" parameterTypeRef="text" shortDescription="The run whose forecast raised it; empty when the period close did">
+        <ParameterProperties dataSource="local"/>
+      </Parameter>
+      <Parameter name="minimum_raised_at" parameterTypeRef="text" shortDescription="When Constellation raised it, UTC">
         <ParameterProperties dataSource="local"/>
       </Parameter>
     </ParameterSet>

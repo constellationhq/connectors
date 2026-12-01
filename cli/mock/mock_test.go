@@ -174,7 +174,7 @@ func TestPhasesHoldEntriesBack(t *testing.T) {
 	m := New(Demo())
 	m.SetPhase(1)
 	page, _ := serve(t, m).Results("", "", 20, 0)
-	if len(page.Entries) != 4 {
+	if len(page.Entries) != 5 {
 		t.Fatalf("%d entries in phase 1", len(page.Entries))
 	}
 }

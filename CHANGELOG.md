@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+### For operators
+
+- Contract-minimum (SLA) alerts reach every mission control system. Constellation publishes each
+  `minimum_at_risk` and `minimum_missed` alert as its own feed entry
+  (`constellation.sla_alert/v1`); each bridge shows it once per alert key, keeps the keys it
+  showed in its state so a restart or a reread feed shows none twice, uses the alert's numbers as
+  sent, and reports no delivery for it (it is no run).
+  - Yamcs: one event, `WARNING` at risk, `CRITICAL` missed, `INFO` once an at-risk alert clears,
+    and new `/ConstellationForecast/minimum_*` parameters holding the latest alert (an amount it
+    lacks is NaN). The jar's mission database adds them, so install the new jar with the bridge.
+  - COSMOS: a new `MINIMUM` packet (its `LEVEL` turns yellow at risk, red missed) and a "Contract
+    minimum" tab on the screen, and a line in Log Messages, a warning at risk or missed. Upgrade
+    by unloading the old plugin and loading this one.
+  - Lattice: an asset entity per minimum and period carrying a caution (at risk) or a warning
+    (missed), until its period ends, it clears, or a day after a miss. An alert counts as shown
+    only once Lattice took it.
+  - Open MCT, reading the API: a "Contract minimum alerts" object listing the open alerts, and an
+    Open MCT notification once per alert key in each browser.
+
+### For bridge authors
+
+- An SLA alert entry carries a resource with `constellation.kind` `sla_alert` and no run: the
+  Python, TypeScript and Go `unpack` leave it out, so a custom bridge reads on past it and
+  reports nothing. `constellation_space.results.sla_alerts()` reads them. `constellation
+  conformance` adds one to the mock and checks it is never reported (23 checks).
+
 ## v0.9.0 (2026-12-01)
 
 Built on contract 3.0.0, which has no demo fleet. The bridges show totals the way Constellation
