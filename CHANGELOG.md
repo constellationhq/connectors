@@ -16,6 +16,10 @@
   swap tile is now the GB the counted swaps recover). A run Constellation serves no totals for,
   as before it served them, shows none: Yamcs sets neither parameter, COSMOS injects no
   `NEXT_24H`, and the tiles show —. `NEXT_24H EXPECTED_GB_P10` is 0, as no p10 is totalled.
+- Each pass says where it comes from (`entity.source`: computed from orbits, or a continuous
+  slot of one UTC day): COSMOS `NEXT_PASS` gains `SOURCE` (appended, so earlier items keep their
+  place), Yamcs timeline items a `source` property, Lattice pass entities a "Source:" sentence,
+  and the Forecast view's ledger a Source line.
 
 ### For developers
 

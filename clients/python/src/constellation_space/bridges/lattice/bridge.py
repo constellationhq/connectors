@@ -939,7 +939,8 @@ def pass_entity(
     return {
         "entityId": pass_entity_id(e["id"]),
         "description": f"Predicted pass: {e['satellite_id']} over "
-        f"{e['antenna_id']} AOS {p['target_at'][11:16]}Z to LOS {p['until'][11:16]}Z.",
+        f"{e['antenna_id']} AOS {p['target_at'][11:16]}Z to LOS {p['until'][11:16]}Z."
+        + (f" Source: {results.source(p)}." if results.source(p) else ""),
         "isLive": live,
         "createdTime": iso(now),
         "expiryTime": iso(max(los, now) + timedelta(minutes=2)),

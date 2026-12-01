@@ -135,6 +135,7 @@ TIMELINE_ON = os.environ.get("TIMELINE", "off").strip().lower() == "on"
 # takes ids longer than these, so a value is cut to fit. Its OVERFLOW TRUNCATE does not do it for
 # a string in the Python decom of 7.0 to 7.5.
 STRING_BYTES = {
+    "SOURCE": 32,
     "SATELLITE": 64,
     "ANTENNA": 64,
     "AOS": 32,
@@ -352,6 +353,7 @@ NO_PASS: dict[str, Any] = {
     "CONTRACT_MIN_GB": 0.0,
     # A state item: COSMOS takes its state's name for a converted value.
     "AT_RISK": "NO",
+    "SOURCE": "",
 }
 
 # The same for CAPACITY and MODCOD, with no antenna-day or no plan ahead.
@@ -494,6 +496,7 @@ def pass_values(item: dict[str, Any], minimum: float | None) -> dict[str, Any]:
         "MAX_ELEVATION": float(results.max_elevation(item) or 0.0),
         "CONTRACT_MIN_GB": float(minimum or 0.0),
         "AT_RISK": "YES" if at_risk(item, minimum) else "NO",
+        "SOURCE": str(item["entity"].get("source") or ""),
     }
 
 

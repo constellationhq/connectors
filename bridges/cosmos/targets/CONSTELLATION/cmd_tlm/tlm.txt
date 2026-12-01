@@ -32,6 +32,7 @@ TELEMETRY CONSTELLATION <%= packet %> BIG_ENDIAN "Forecast: <%= what %>"
   APPEND_ITEM AT_RISK 8 UINT "At risk, as on the Platform: expected to deliver nothing or under the contract minimum, a value unfilled, or flagged"
     STATE NO 0 GREEN
     STATE YES 1 YELLOW
+  APPEND_ITEM SOURCE 256 STRING "Where the pass comes from: computed (from orbits) or computed:continuous (a geostationary slot of one UTC day)"
 
 <%- end -%>
 TELEMETRY CONSTELLATION NEXT_24H BIG_ENDIAN "Forecast: the passes and GB of the day from when the pass run was made, as Constellation totals them"

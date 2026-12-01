@@ -429,6 +429,7 @@ def timeline(
                 **common,
                 "pass_id": entity["id"],
                 "antenna_id": entity.get("antenna_id"),
+                "source": entity.get("source"),
                 "expected_gb_p50": values.get("expected_gb.p50"),
                 "plan": plan(item),
                 "backup_antenna": action.get("to_antenna_id"),

@@ -1855,3 +1855,11 @@ def test_on_cosmos_core_the_timeline_is_left_alone(bridge, monkeypatch):
     with pytest.raises(module.CoreHasNoTimelines):
         module.Timeline().sync([item(2, 10)], NOW)
     assert calls == [("info",)]
+
+
+def test_the_next_pass_says_where_the_pass_comes_from(bridge):
+    module, _ = bridge
+    slot = item(2, 10)
+    slot["entity"]["source"] = "computed:continuous"
+    assert module.pass_values(slot, None)["SOURCE"] == "computed:continuous"
+    assert module.NO_PASS["SOURCE"] == ""

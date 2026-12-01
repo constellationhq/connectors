@@ -301,6 +301,8 @@ export function loss(item) {
 const SHARES = ['probability', 'share'];
 // rfi-watch items are links whose value is RFI in dB (read as its p50) with a lock-loss risk (a
 // share), and whose action is a reroute with no deadline: never GB, never a swap.
+// Where a pass comes from (entity.source), as constellation_space.results.SOURCES words it.
+const SOURCES = { computed: 'computed from orbits', 'computed:continuous': 'a continuous slot of one UTC day' };
 const pct = (v) => (typeof v === 'number' ? `${Math.round(v * 100)}%` : num(v));
 const RFI = {
   tiles(run, items) {
@@ -518,7 +520,8 @@ export const VIEWS = {
     const range = g
       ? `<div class="cf-range-labels"><b>${num(g.p50)} GB expected</b></div>`
       : '';
-    return `<aside class="cf-ledger"><h3>${run.kind === 'rfi-watch' ? 'Why this link is flagged' : 'Why this pass is worth what it is'}</h3><div class="cf-ledger-title">${esc(linkLabel(item))}<span>${minute(item.target_at)}${item.until ? ` – ${hhmm(item.until)}Z` : ''}</span></div>${range}<table class="cf-table cf-compact">${laneRows}</table>${plan}<p class="cf-note">Workflow ${esc(run.workflow)} v${esc(item.workflow_version ?? run.workflow_version)} · run ${esc(run.run_id)}</p></aside>`;
+    const source = item.entity.source ? `<p class="cf-note">Source: ${esc(SOURCES[item.entity.source] ?? item.entity.source)}</p>` : '';
+    return `<aside class="cf-ledger"><h3>${run.kind === 'rfi-watch' ? 'Why this link is flagged' : 'Why this pass is worth what it is'}</h3><div class="cf-ledger-title">${esc(linkLabel(item))}<span>${minute(item.target_at)}${item.until ? ` – ${hhmm(item.until)}Z` : ''}</span></div>${source}${range}<table class="cf-table cf-compact">${laneRows}</table>${plan}<p class="cf-note">Workflow ${esc(run.workflow)} v${esc(item.workflow_version ?? run.workflow_version)} · run ${esc(run.run_id)}</p></aside>`;
   },
 };
 

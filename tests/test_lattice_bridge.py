@@ -1995,3 +1995,19 @@ def test_plain_http_to_another_host_stops_at_start_before_the_key_is_sent(
         assert "not sending the API key to http://example.com" in line and "https" in line
     else:
         assert str(stopped.value.code).startswith("sent to")
+
+
+def test_a_pass_entity_says_where_the_pass_comes_from(bridge):
+    module, _ = bridge
+    forecast = module.Forecast()
+    slot = item(6.0)
+    slot["entity"]["source"] = "computed:continuous"
+    module.deliver(entry([item(6.0, sat="sat-2"), slot]), forecast)
+    described = [
+        module.pass_entity(p, module.position(STATION), NOW)["description"]
+        for p in forecast.upcoming("ant-1", NOW)
+    ]
+    assert sorted(d.rsplit(". ", 1)[1] for d in described) == [
+        "Source: a continuous slot of one UTC day.",
+        "Source: computed from orbits.",
+    ]

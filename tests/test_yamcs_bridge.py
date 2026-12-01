@@ -1351,3 +1351,12 @@ def test_a_missing_key_stops_at_start_with_one_line(monkeypatch, capsys, tmp_pat
         module.main()
     assert exit.value.code == 2
     assert capsys.readouterr().err.strip() == "bridge: CONSTELLATION_API_KEY is not set"
+
+
+def test_a_timeline_item_carries_where_its_pass_comes_from(bridge):
+    module, yamcs = bridge
+    mapping, _ = YAMCS_DEFAULTS["pass-yield"]
+    mapping = {**mapping, "timeline": {**mapping["timeline"], "on": True}}
+    module.deliver(entry([PASS], mapping=mapping), {})
+    (put,) = [b for m, p, b in yamcs.writes if m == "PUT" and "/items/" in p]
+    assert put["properties"]["source"] == PASS["entity"]["source"]

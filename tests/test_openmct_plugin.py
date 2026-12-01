@@ -730,3 +730,14 @@ def test_the_tiles_show_the_runs_totals_never_a_sum_of_its_items(tmp_path):
     assert '<div class="cf-tile-value">—</div><div class="cf-tile-label">GB expected' in unserved
     assert "30.0</div><div class=\"cf-tile-label\">GB delivered" in audited and "75%" in audited
     assert "1.5</div><div class=\"cf-tile-label\">GB recovered" in swaps
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_the_ledger_says_where_the_pass_comes_from(tmp_path):
+    slot = {**PASS, "entity": {**PASS["entity"], "source": "computed:continuous"}}
+    script = (
+        "import { VIEWS } from './forecast-view.js';"
+        f"const run = {{ kind: 'pass-yield' }}, items = {json.dumps([slot])};"
+        "console.log(JSON.stringify(VIEWS.ledger(run, items, 'p1')))"
+    )
+    assert "Source: a continuous slot of one UTC day" in _node(tmp_path, script)

@@ -222,6 +222,18 @@ def minute(value: Any) -> str:
     return at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%MZ") if at else ""
 
 
+# Where a pass comes from (its entity.source), as a person reads it; any other value as sent.
+SOURCES = {
+    "computed": "computed from orbits",
+    "computed:continuous": "a continuous slot of one UTC day",
+}
+
+
+def source(item: dict[str, Any]) -> str:
+    raw = str((item.get("entity") or {}).get("source") or "")
+    return SOURCES.get(raw, raw)
+
+
 # Why a swap advises its action (the action's `reason`), as a person reads it.
 REASONS = {
     "adds_capacity": "it adds capacity",
