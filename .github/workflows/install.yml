@@ -71,9 +71,8 @@ jobs:
           timeout 60 sh -c "until curl -sf $p/minimum_shortfall | jq -e '.engValue.floatValue == 19.5' > /dev/null; do sleep 2; done"
           curl -sf "$p/minimum_kind" | jq -e '.engValue.stringValue == "minimum_at_risk"'
           curl -sf "$p/minimum_amount" | jq -e '.engValue.floatValue == 80.5'
-          # ListEventsResponse names its list "event".
           curl -sf 'localhost:8090/api/archive/simulator/events?limit=100' \
-            | jq -e '[(.event // [])[] | select(.type == "minimum_at_risk" and .severity == "WARNING")] | length == 1'
+            | jq -e '[.events[] | select(.type == "minimum_at_risk" and .severity == "WARNING")] | length == 1'
           tl="localhost:8090/api/timeline/simulator/items?source=rdb&limit=1000&start=$(date -u +%FT%TZ)&stop=$(date -u -d '+1 day' +%FT%TZ)"
           curl -sf "$tl" | jq -e '[.items[] | select(.name == "withdrawn")] == [] and ([.items[] | select(.tags | index("ops"))] | length) == 600'
       - if: failure()
