@@ -169,13 +169,15 @@ def first_acted(
     acted: dict[str, str],
     outcomes: list[dict[str, str]] | None = None,
     how: str = "",
+    unshown: Callable[[dict[str, Any]], str] = lambda item: "",
 ) -> int:
     """How many of these items are approved actions still open (before their deadline) carried
     out for the first time. A bridge that enforces or shows approvals on every run, rather than
     acting once, counts each decision (action_key) once: `acted` maps each counted to when it may
     be forgotten (acted_until), kept in the bridge's state, and loses keys long over. Each one
     counted goes in `outcomes` as acted (`how` says how), and an approval first seen past its
-    deadline as refused, each once (outcome())."""
+    deadline, or one `unshown` gives a reason it is not carried out, as refused, each once
+    (outcome())."""
     _drop_over(acted)
     first = 0
     for item in items:
@@ -185,6 +187,8 @@ def first_acted(
         acted[key] = acted_until(item)
         if past_deadline(item):
             said = outcome(item, "refused", too_late(item))
+        elif why := unshown(item):
+            said = outcome(item, "refused", why)
         else:
             first += 1
             said = outcome(item, "acted", how)

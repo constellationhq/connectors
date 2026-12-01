@@ -1258,6 +1258,8 @@ def publishing_to(monkeypatch, tmp_path, status: int) -> tuple[Any, Path]:
             return {"entries": next(feed, []), "next": cursor_of(1)}
         if url.endswith("/entities"):
             raise module.HTTPFailure(f"PUT /api/v1/entities: HTTP {status}", status)
+        if url.endswith("/topology/config"):
+            return {"document": DOCUMENT}
         return None
 
     monkeypatch.setattr(module, "call", call)
@@ -1326,11 +1328,14 @@ def cursor_of(n: int) -> str:
     return f"20261106T00000{n}.000000#run_{n}"
 
 
-def ran(monkeypatch, feed: list[dict], polls: int = 1, oldest: str | None = None) -> tuple:
+def ran(
+    monkeypatch, feed: list[dict], polls: int = 1, oldest: str | None = None, config=DOCUMENT
+) -> tuple:
     """Runs a freshly started bridge against `feed` until it has polled `polls` times with nothing
     new. Returns the module, its Lattice and each feed query's `after`."""
     module = load(monkeypatch)
     lattice, afters = FakeLattice(), []
+    lattice.replies["https://api.test/topology/config"] = {"document": config}
 
     def call(method, url, body=None, headers=None, raw=None):
         if url.startswith("https://api.test/predictions/feed?"):
@@ -1924,6 +1929,45 @@ def test_a_standing_approval_is_acted_once_across_runs_and_restarts_and_a_new_on
     assert module.deliver(entry([approval], cursor="c#run_3"), restarted)[3] == 0
     again = {**approval, "decision_id": "d2"}
     assert module.deliver(entry([again], cursor="c#run_4"), restarted)[3] == 1
+
+
+def test_an_approval_lattice_does_not_show_is_refused_with_why_not_acted(bridge):
+    """Acted means the advice is on the Lattice map: an antenna the output's mapping leaves out,
+    or one the network config the bridge read does not list, shows nothing."""
+    module, _ = bridge
+    forecast = module.Forecast()
+    outside = {**approved_of(item(12.0, ant="ant-2")), "action_id": "a1", "decision_id": "d1"}
+    unknown = {**approved_of(item(11.0, ant="ant-9")), "action_id": "a2", "decision_id": "d2"}
+    said: list[dict] = []
+    fleet = {"ant-1", "ant-2"}
+    run = entry([outside, unknown], antennas=["ant-1", "ant-9"])
+    assert module.deliver(run, forecast, said, fleet)[3] == 0
+    assert [(o["action_id"], o["outcome"]) for o in said] == [("a1", "refused"), ("a2", "refused")]
+    assert "ant-2 is not one of the antennas this output's Lattice mapping covers" in said[0]["reason"]
+    assert "ant-9 is not in the network config" in said[1]["reason"]
+
+
+def test_an_approval_on_an_antenna_with_advisories_off_is_refused(bridge):
+    module, _ = bridge
+    forecast = module.Forecast()
+    approval = {**approved_of(item(12.0)), "action_id": "a1", "decision_id": "d1"}
+    said: list[dict] = []
+    module.deliver(entry([item(12.0), approval], advisories=False), forecast, said, {"ant-1"})
+    assert [(o["outcome"], o["reason"]) for o in said] == [
+        ("refused", "its Lattice mapping shows no advisories on ant-1")
+    ]
+
+
+def test_the_fleet_is_read_again_before_new_runs_so_a_new_antenna_is_not_refused(
+    monkeypatch, cursor_file
+):
+    grown = json.loads(json.dumps(DOCUMENT))
+    grown["ground_stations"]["gs-1"]["antennas"]["ant-3"] = {"min_elevation_deg": 10}
+    approval = {**approved_of(item(12.0, ant="ant-3")), "action_id": "a1", "decision_id": "d1"}
+    cursor_file.write_text(json.dumps({"cursor": cursor_of(0), "forecast": None}))
+    _, lattice, _ = ran(monkeypatch, [entry([approval], cursor=cursor_of(1))], config=grown)
+    (delivery,) = [b for _, p, b, _ in lattice.calls if p.endswith("/feed/deliveries")]
+    assert [a["outcome"] for a in delivery["actions"]] == ["acted"]
 
 
 @pytest.mark.parametrize(

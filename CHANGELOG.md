@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### For operators
+
+- Lattice: an approved swap is reported `acted` only when Lattice shows it. One on an antenna
+  the output's mapping leaves out, one the network config does not list, or one whose antenna
+  shows no advisories is reported `refused` with the reason. The bridge reads the network config
+  again before each batch of new runs, so an antenna added since its start is not refused.
+
 ### For developers
 
 - Python and TypeScript models: a swap action's `counted`, `recovered_gb` and `counted_reason`.

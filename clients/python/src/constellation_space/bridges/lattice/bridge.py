@@ -1450,14 +1450,19 @@ def report(cursor: str, applied: dict[str, int], outcomes: list[dict[str, str]])
 
 
 def deliver(
-    entry: dict[str, Any], forecast: Forecast, outcomes: list[dict[str, str]] | None = None
+    entry: dict[str, Any],
+    forecast: Forecast,
+    outcomes: list[dict[str, str]] | None = None,
+    fleet: set[str] | None = None,
 ) -> tuple[int, int, int, int]:
     """One feed entry (a run): each of its feed outputs addressed to this connection, kept by
     that output's Lattice mapping. Outputs for other connections are another bridge's; one to
     this connection for another system (a Yamcs output, as one saved without a mapping is) is
     refused, as the plan that allowed it is not Lattice's. Returns the results used, the outputs
-    refused, the items skipped as malformed and the approved swaps it now enforces; what became
-    of each approval goes in `outcomes`."""
+    refused, the items skipped as malformed and the approved swaps it now shows; what became
+    of each approval goes in `outcomes`. One Lattice will not show, on an antenna outside the
+    output's mapping, outside `fleet` (the network config's antennas) or with advisories off, is
+    refused with why."""
     used = refused = malformed = acted = 0
     for resource, found in results.unpack(entry["otlp"], CONSUMER, log):
         if resource.get("constellation.system") != "lattice":
@@ -1477,11 +1482,24 @@ def deliver(
         }
         took, bad = forecast.take(found, mapping, run)
         used, malformed = used + took, malformed + bad
+
+        def unshown(item: dict[str, Any]) -> str:
+            antenna = (item.get("entity") or {}).get("antenna_id")
+            if mapping["antennas"] is not None and antenna not in mapping["antennas"]:
+                return f"{antenna} is not one of the antennas this output's Lattice mapping covers"
+            if fleet is not None and antenna not in fleet:
+                return f"{antenna} is not in the network config, so Lattice has no antenna to show it on"
+            shows = forecast.mapping(antenna)[0]
+            if not (shows["advisories"] and shows["pass_entities"]):
+                return f"its Lattice mapping shows no advisories on {antenna}"
+            return ""
+
         acted += results.first_acted(
             [i for i in found if is_swap(i)],
             forecast.acted,
             outcomes,
             "shown in Lattice; ReservePass tasks follow it",
+            unshown,
         )
     return used, refused, malformed, acted
 
@@ -1637,7 +1655,15 @@ def main() -> None:
             else:
                 next_checkin, retry = time.time() + retry, min(retry * 2, results.CHECKIN_S)
         try:
-            if time.time() - configured > CONFIG_S:
+            if cursor is None:
+                cursor = results.start_cursor(constellation, CONSUMER)
+                log(f"first start: reading the feed after {cursor!r}")
+            page = results.results_page(constellation, CONSUMER, cursor)
+            if lost := results.expired(page, cursor):
+                warn(lost)
+            # New runs are read against the fleet as it is now, so an approval on an antenna
+            # added since is shown, not refused.
+            if page["entries"] or time.time() - configured > CONFIG_S:
                 # In place: the satellite, task and stream threads hold these.
                 stations, satellites[:], fresh = network(
                     constellation("GET", "/topology/config")["document"]
@@ -1646,16 +1672,12 @@ def main() -> None:
                     del agents[gone]
                 agents.update(fresh)
                 configured = time.time()
-            if cursor is None:
-                cursor = results.start_cursor(constellation, CONSUMER)
-                log(f"first start: reading the feed after {cursor!r}")
-            page = results.results_page(constellation, CONSUMER, cursor)
-            if lost := results.expired(page, cursor):
-                warn(lost)
             for entry in page["entries"]:
                 entry = results.whole(entry, rest_of_run)
                 outcomes: list[dict[str, str]] = []
-                used, refused, malformed, acted = deliver(entry, forecast, outcomes)
+                used, refused, malformed, acted = deliver(
+                    entry, forecast, outcomes, set(agents.values())
+                )
                 cursor = entry["cursor"]
                 # Every run with a part for this connection is reported, also one Lattice draws
                 # nothing for (a swap run advising nothing, an RFI run of links).
