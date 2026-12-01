@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## v0.9.0 (2026-12-01)
+
+Built on contract 3.0.0, which has no demo fleet. The bridges show totals the way Constellation
+serves them and never add passes up themselves.
 
 ### For operators
 
