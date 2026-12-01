@@ -6,6 +6,53 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 3.4.0
+
+- added `enum sla-alert.schema.json/properties/kind/anyOf/0 "minimum_at_risk"`
+- added `enum sla-alert.schema.json/properties/kind/anyOf/0 "minimum_missed"`
+- added `enum sla-alert.schema.json/properties/measure/anyOf/0 "contacts"`
+- added `enum sla-alert.schema.json/properties/measure/anyOf/0 "gb_delivered"`
+- added `enum sla-alert.schema.json/properties/measure/anyOf/0 "minutes"`
+- added `enum sla-alert.schema.json/properties/period/properties/kind "day"`
+- added `enum sla-alert.schema.json/properties/period/properties/kind "month"`
+- added `enum sla-alert.schema.json/properties/period/properties/kind "week"`
+- added `enum sla-alert.schema.json/properties/scope/properties/band/anyOf/0 "Ka"`
+- added `enum sla-alert.schema.json/properties/scope/properties/band/anyOf/0 "S"`
+- added `enum sla-alert.schema.json/properties/scope/properties/band/anyOf/0 "X"`
+- added `enum sla-alert.schema.json/properties/severity/anyOf/0 "critical"`
+- added `enum sla-alert.schema.json/properties/severity/anyOf/0 "info"`
+- added `enum sla-alert.schema.json/properties/severity/anyOf/0 "warning"`
+- added `field sla-alert.schema.json/properties/cleared`
+- added `field sla-alert.schema.json/properties/complete`
+- added `field sla-alert.schema.json/properties/coverage`
+- added `field sla-alert.schema.json/properties/deadline`
+- added `field sla-alert.schema.json/properties/delivered`
+- added `field sla-alert.schema.json/properties/evidence_pass_ids`
+- added `field sla-alert.schema.json/properties/forecast`
+- added `field sla-alert.schema.json/properties/key`
+- added `field sla-alert.schema.json/properties/kind`
+- added `field sla-alert.schema.json/properties/measure`
+- added `field sla-alert.schema.json/properties/minimum_id`
+- added `field sla-alert.schema.json/properties/period`
+- added `field sla-alert.schema.json/properties/period/properties/end`
+- added `field sla-alert.schema.json/properties/period/properties/kind`
+- added `field sla-alert.schema.json/properties/period/properties/start`
+- added `field sla-alert.schema.json/properties/raised_at`
+- added `field sla-alert.schema.json/properties/run_id`
+- added `field sla-alert.schema.json/properties/schema`
+- added `field sla-alert.schema.json/properties/scope`
+- added `field sla-alert.schema.json/properties/scope/properties/band`
+- added `field sla-alert.schema.json/properties/scope/properties/satellite_id`
+- added `field sla-alert.schema.json/properties/scope/properties/satellite_name`
+- added `field sla-alert.schema.json/properties/severity`
+- added `field sla-alert.schema.json/properties/shortfall`
+- added `field sla-alert.schema.json/properties/subject`
+- added `field sla-alert.schema.json/properties/target`
+- added `field sla-alert.schema.json/properties/text`
+- added `field sla-alert.schema.json/properties/title`
+- added `field sla-alert.schema.json/properties/unit`
+- added `file sla-alert.schema.json`
+
 ## 3.3.0
 
 - added `endpoint DELETE /predictions/contract-minimums/{minimum_id}`

@@ -1,0 +1,294 @@
+{
+  "$defs": {
+    "SlaPeriod": {
+      "properties": {
+        "end": {
+          "description": "UTC, exclusive.",
+          "format": "date-time",
+          "title": "End",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "day",
+            "week",
+            "month"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "description": "UTC, inclusive.",
+          "format": "date-time",
+          "title": "Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "start",
+        "end"
+      ],
+      "title": "SlaPeriod",
+      "type": "object"
+    },
+    "SlaScope": {
+      "properties": {
+        "band": {
+          "anyOf": [
+            {
+              "enum": [
+                "S",
+                "X",
+                "Ka"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null: every band of the satellite.",
+          "title": "Band"
+        },
+        "satellite_id": {
+          "title": "Satellite Id",
+          "type": "string"
+        },
+        "satellite_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the network config names it.",
+          "title": "Satellite Name"
+        }
+      },
+      "required": [
+        "satellite_id",
+        "satellite_name",
+        "band"
+      ],
+      "title": "SlaScope",
+      "type": "object"
+    }
+  },
+  "$id": "https://constellation.space/contract/sla-alert.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A contract minimum's alert (attribute constellation.schema = constellation.sla_alert/v1), as the body of the one log record of a GET /predictions/feed entry of its own, one resource per connection, and as a webhook's alert event. Once per key: a retry carries the same key. A bridge shows it and reads on; it names no run, so it is never reported as a delivery.",
+  "properties": {
+    "cleared": {
+      "description": "An at-risk period recovered or closed: close it.",
+      "title": "Cleared",
+      "type": "boolean"
+    },
+    "complete": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Complete"
+    },
+    "coverage": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "minimum_at_risk: the share of the period runs priced; the rest is forecast at the latest delivered run's rate.",
+      "title": "Coverage"
+    },
+    "deadline": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "minimum_at_risk: the earliest decision deadline of its backups.",
+      "title": "Deadline"
+    },
+    "delivered": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "minimum_missed: what the pass logs delivered.",
+      "title": "Delivered"
+    },
+    "evidence_pass_ids": {
+      "description": "At risk: the passes driving the shortfall. Missed: the passes that failed, were missed or were never logged.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Pass Ids",
+      "type": "array"
+    },
+    "forecast": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "minimum_at_risk: the whole period's forecast.",
+      "title": "Forecast"
+    },
+    "key": {
+      "description": "This event's idempotency key, the same on every retry: dedupe on it. A minimum_at_risk that re-fires (its shortfall moved) or clears is a new key.",
+      "title": "Key",
+      "type": "string"
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "enum": [
+            "minimum_at_risk",
+            "minimum_missed"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Kind"
+    },
+    "measure": {
+      "anyOf": [
+        {
+          "enum": [
+            "gb_delivered",
+            "contacts",
+            "minutes"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Measure"
+    },
+    "minimum_id": {
+      "title": "Minimum Id",
+      "type": "string"
+    },
+    "period": {
+      "$ref": "#/$defs/SlaPeriod"
+    },
+    "raised_at": {
+      "format": "date-time",
+      "title": "Raised At",
+      "type": "string"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The delivered run that raised it; null from the close job.",
+      "title": "Run Id"
+    },
+    "schema": {
+      "const": "constellation.sla_alert/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "scope": {
+      "$ref": "#/$defs/SlaScope"
+    },
+    "severity": {
+      "anyOf": [
+        {
+          "enum": [
+            "info",
+            "warning",
+            "critical"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Severity"
+    },
+    "shortfall": {
+      "title": "Shortfall",
+      "type": "number"
+    },
+    "subject": {
+      "description": "The incident, stable per kind, minimum and period: every revision of one at-risk period (re-fires and its clear) shares it.",
+      "title": "Subject",
+      "type": "string"
+    },
+    "target": {
+      "title": "Target",
+      "type": "number"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "unit": {
+      "title": "Unit",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema",
+    "key",
+    "subject",
+    "kind",
+    "cleared",
+    "minimum_id",
+    "scope",
+    "period",
+    "measure",
+    "unit",
+    "target",
+    "forecast",
+    "delivered",
+    "shortfall",
+    "coverage",
+    "complete",
+    "deadline",
+    "evidence_pass_ids",
+    "run_id",
+    "severity",
+    "title",
+    "text",
+    "raised_at"
+  ],
+  "title": "SLA alert",
+  "type": "object"
+}
