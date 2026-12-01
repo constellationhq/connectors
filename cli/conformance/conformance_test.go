@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/constellationhq/connectors/cli/mock"
 	"github.com/constellationhq/connectors/cli/results"
 )
 
@@ -105,8 +106,8 @@ func TestAWellBehavedBridgePasses(t *testing.T) {
 	if failed := failing(checks); len(failed) > 0 {
 		t.Fatalf("failed:\n%s", strings.Join(failed, "\n"))
 	}
-	if len(checks) != 22 {
-		t.Errorf("%d checks, want 22", len(checks))
+	if len(checks) != 23 {
+		t.Errorf("%d checks, want 23", len(checks))
 	}
 }
 
@@ -225,4 +226,28 @@ func TestManifestProblemsAreTheAPIs(t *testing.T) {
 	if p := manifestProblems(m); len(p) > 0 {
 		t.Errorf("a valid manifest has problems: %v", p)
 	}
+}
+
+func TestABridgeReportingAContractMinimumAlertFails(t *testing.T) {
+	s := mock.Demo()
+	var alert mock.Entry
+	for _, e := range s.Entries {
+		if e.Alert != nil {
+			alert = e
+		}
+	}
+	if alert.Alert == nil {
+		t.Fatal("the demo scenario has no contract-minimum alert")
+	}
+	report := mock.Request{Method: "POST", Path: "/predictions/feed/deliveries",
+		Body: map[string]any{"consumer": "fake-bridge", "run_id": alert.RunID, "cursor": alert.Cursor()}}
+	for _, c := range judge(s, []mock.Request{report}, 0, actionLog{}, 0, "", "") {
+		if strings.HasPrefix(c.Name, "never reports a contract-minimum alert") {
+			if c.OK || !strings.Contains(c.Detail, alert.Cursor()) {
+				t.Fatalf("%+v", c)
+			}
+			return
+		}
+	}
+	t.Fatal("no check on contract-minimum alerts")
 }

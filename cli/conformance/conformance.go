@@ -403,8 +403,14 @@ func judge(scenario mock.Scenario, reqs []mock.Request, restartAt int, log actio
 		}
 		good = good && ok && str(d, "consumer") == name && run != "" && strings.HasSuffix(str(d, "cursor"), "#"+run)
 	}
-	var missed, newer []string
+	var missed, newer, alerts []string
 	for _, e := range scenario.Entries {
+		if e.Alert != nil {
+			if reported[e.RunID] {
+				alerts = append(alerts, e.Cursor())
+			}
+			continue
+		}
 		if e.Phase > 0 && e.Schema == "" && !reported[e.RunID] && !slices.Contains(missed, e.RunID) {
 			missed = append(missed, e.RunID)
 		}
@@ -417,6 +423,7 @@ func judge(scenario mock.Scenario, reqs []mock.Request, restartAt int, log actio
 	add(good, "names its consumer, the run, the cursor and what it applied (up to 20 whole-number counts) in each report",
 		fmt.Sprintf("reports: %v", deliveries))
 	never(len(newer) == 0, "never reports a run in an item shape it was not built for", fmt.Sprintf("reported %v", newer))
+	never(len(alerts) == 0, "never reports a contract-minimum alert, which is no run, and reads on past it", fmt.Sprintf("reported %v", alerts))
 	never(len(twice) == 0, "applies each run once: one the feed delivers again (a replay from an older cursor) is skipped",
 		fmt.Sprintf("reported %v more than once", twice))
 	// The mock replays from its start the first time the bridge asks for what follows the last run.

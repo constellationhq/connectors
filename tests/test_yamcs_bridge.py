@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 from datetime import UTC, datetime
@@ -18,7 +19,8 @@ import pytest
 from api import TOKENS, YAMCS_DEFAULTS, output, to_otlp
 from constellation_space import results
 
-SOURCE = Path(__file__).resolve().parents[1] / "clients/python/src/constellation_space/bridges/yamcs/bridge.py"
+ROOT_DIR = Path(__file__).resolve().parents[1]
+SOURCE = ROOT_DIR / "clients/python/src/constellation_space/bridges/yamcs/bridge.py"
 API = "https://api.test"
 
 
@@ -1376,3 +1378,118 @@ def test_a_timeline_item_carries_where_its_pass_comes_from(bridge):
     module.deliver(entry([PASS], mapping=mapping), {})
     (put,) = [b for m, p, b in yamcs.writes if m == "PUT" and "/items/" in p]
     assert put["properties"]["source"] == PASS["entity"]["source"]
+
+
+# --- contract-minimum (SLA) alerts ------------------------------------------------------------
+
+
+def alert_entry(cursor: str, *alerts: dict) -> dict:
+    return {"cursor": cursor, "otlp": api.sla_otlp(list(alerts), "yamcs-bridge")}
+
+
+def parameters(yamcs: FakeYamcs) -> dict:
+    """Every /ConstellationForecast parameter last set, by name, as Yamcs got it."""
+    out = {}
+    for _, path, body in yamcs.writes:
+        if path.endswith("parameters:batchSet"):
+            for r in body["request"]:
+                out[r["id"]["name"].removeprefix("/ConstellationForecast/")] = r["value"]
+    return out
+
+
+@pytest.mark.parametrize(
+    "alert, severity",
+    [
+        (api.sla_alert(), "WARNING"),
+        (api.sla_alert("minimum_missed"), "CRITICAL"),
+        (api.sla_alert(cleared=True, key="cleared"), "INFO"),
+    ],
+)
+def test_an_sla_alert_is_one_event_at_its_severity_and_the_minimum_parameters(
+    bridge, alert, severity
+):
+    module, yamcs = bridge
+    module.deliver(alert_entry("c#sla_1", alert), {})
+    (event,) = yamcs.events()
+    assert (event["severity"], event["type"], event["source"]) == (
+        severity,
+        alert["kind"],
+        "Constellation",
+    )
+    assert event["message"] == results.sla_text(alert) and event["time"] == alert["raised_at"]
+    values = parameters(yamcs)
+    assert values["minimum_kind"]["stringValue"] == alert["kind"]
+    assert values["minimum_target"] == {"type": "FLOAT", "floatValue": 100.0}
+    assert values["minimum_shortfall"]["floatValue"] == alert["shortfall"]
+    assert values["minimum_cleared"]["uint32Value"] == int(alert["cleared"])
+    # One amount: the forecast at risk, what was delivered once missed; never NaN or a sum.
+    amount = alert["delivered"] if alert["kind"] == "minimum_missed" else alert["forecast"]
+    assert values["minimum_amount"] == {"type": "FLOAT", "floatValue": amount}
+    assert not {"minimum_forecast", "minimum_delivered"} & values.keys()
+    assert "NaN" not in json.dumps(values)
+    # No run: nothing to report.
+    assert module.written == {}
+
+
+def test_every_minimum_parameter_is_in_the_mission_database(bridge):
+    module, yamcs = bridge
+    module.deliver(alert_entry("c#sla_1", api.sla_alert()), {})
+    xml = (ROOT_DIR / "bridges/yamcs/widget/mdb/constellation.xml").read_text()
+    defined = set(re.findall(r'<Parameter name="([a-z0-9_]+)"', xml))
+    assert parameters(yamcs).keys() <= defined
+
+
+def test_an_sla_alert_is_written_once_however_often_it_comes_even_after_a_restart(
+    bridge, monkeypatch
+):
+    module, yamcs = bridge
+    alert = api.sla_alert()
+    module.deliver(alert_entry("c1#sla_1", alert, alert), {})
+    assert len(yamcs.events()) == 1
+    module.deliver(alert_entry("c2#sla_2", alert), {})
+    restarted, yamcs = load(monkeypatch)
+    restarted.deliver(alert_entry("c2#sla_2", alert), {})
+    assert yamcs.events() == []
+    # The same minimum and period re-fired by a later run is a new key: written.
+    restarted.deliver(alert_entry("c3#sla_3", {**alert, "key": alert["key"] + "-run_2"}), {})
+    assert len(yamcs.events()) == 1
+
+
+def test_an_sla_alert_entry_moves_the_cursor_and_is_never_reported(bridge, monkeypatch):
+    module, yamcs = bridge
+    sent: list = []
+    feed = [*workflow_runs("a"), alert_entry("c2#sla_2", api.sla_alert("minimum_missed"))]
+    monkeypatch.setattr(module, "constellation", feed_api(feed, sent))
+    monkeypatch.setattr(module, "saved_cursor", lambda: "")
+    stop_after_sleeps(monkeypatch, module, 0)
+    with pytest.raises(SystemExit):
+        module.main()
+    assert Path(module.CURSOR_FILE).read_text() == "c2#sla_2"
+    reports = [b for m, p, b in sent if p == "/predictions/feed/deliveries"]
+    assert [r["run_id"] for r in reports] == ["run_1"]
+    assert [e["severity"] for e in yamcs.events() if e["type"] == "minimum_missed"] == ["CRITICAL"]
+
+
+def test_a_yamcs_4xx_on_an_sla_alert_skips_it_and_a_5xx_sends_it_again(bridge, monkeypatch, capsys):
+    module, yamcs = bridge
+    monkeypatch.setattr(module, "RETRY_S", ())
+    yamcs.refuse, yamcs.status, yamcs.times = "/events", 400, 1
+    module.deliver(alert_entry("c1#sla_1", api.sla_alert()), {})
+    assert "skipped SLA alert" in capsys.readouterr().out
+    module.deliver(alert_entry("c1#sla_1", api.sla_alert()), {})
+    assert yamcs.events() == []
+    yamcs.refuse, yamcs.status, yamcs.times = "/events", 503, 1
+    missed = api.sla_alert("minimum_missed")
+    with pytest.raises(urllib.error.HTTPError):
+        module.deliver(alert_entry("c2#sla_2", missed), {})
+    module.deliver(alert_entry("c2#sla_2", missed), {})
+    assert len(yamcs.events()) == 1
+
+
+def test_an_sla_alert_without_its_numbers_sets_none_of_them(bridge):
+    module, yamcs = bridge
+    module.deliver(alert_entry("c#sla_1", {"key": "k", "kind": "minimum_missed"}), {})
+    values = parameters(yamcs)
+    assert values["minimum_kind"]["stringValue"] == "minimum_missed"
+    assert not {"minimum_target", "minimum_amount", "minimum_shortfall"} & values.keys()
+    assert values["minimum_satellite"]["stringValue"] == ""

@@ -221,6 +221,52 @@
   },
   {
    "phase": 1,
+   "published": "20300115T062000.000000",
+   "run_id": "sla_5c1e0b2a9f37",
+   "workflow": "",
+   "template": "",
+   "window": [
+    "",
+    ""
+   ],
+   "items": [],
+   "alert": {
+    "schema": "constellation.sla_alert/v1",
+    "key": "minimum_at_risk:min_3f9a1c7e2b40:2030-01-13T00:00:00+00:00:run_20300115T055800_4e1d2a7c",
+    "kind": "minimum_at_risk",
+    "cleared": false,
+    "minimum_id": "min_3f9a1c7e2b40",
+    "scope": {
+     "satellite_id": "norad-43013",
+     "satellite_name": "NOAA-20",
+     "band": "X"
+    },
+    "period": {
+     "kind": "week",
+     "start": "2030-01-13T00:00:00+00:00",
+     "end": "2030-01-20T00:00:00+00:00"
+    },
+    "measure": "gb_delivered",
+    "unit": "GB",
+    "target": 120,
+    "forecast": 104.5,
+    "delivered": null,
+    "shortfall": 15.5,
+    "coverage": 0.43,
+    "complete": false,
+    "deadline": "2030-01-15T09:45:00+00:00",
+    "evidence_pass_ids": [
+     "pass_4a6e1f0b8c37"
+    ],
+    "run_id": "run_20300115T055800_4e1d2a7c",
+    "severity": "warning",
+    "title": "NOAA-20 X-band: forecast 15.5 GB short of its weekly minimum",
+    "text": "Forecast 104.5 GB against a minimum of 120 GB for the period from 2030-01-13 00:00Z.",
+    "raised_at": "2030-01-15T06:20:00+00:00"
+   }
+  },
+  {
+   "phase": 1,
    "published": "20300115T063021.774560",
    "run_id": "run_20300115T062800_19c6ad53",
    "workflow": "ka-rain-fade-swap",

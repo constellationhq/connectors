@@ -7,7 +7,8 @@
 
 Bring Constellation's forecasts and approved actions into your own systems: ready-made bridges
 for four mission control systems, the Python and TypeScript clients, the `constellation` CLI, and
-the API contract they all follow. Guides:
+the API contract they all follow. Each bridge also shows contract-minimum (SLA) alerts, a minimum
+at risk or missed, once per alert. Guides:
 [platform.constellation.space/docs/connectors](https://platform.constellation.space/docs/connectors).
 
 ## Bridges
@@ -33,7 +34,7 @@ and the CLI are the quicker path:
     npm install @constellationspace/client          # TypeScript
     constellation bridge new my-bridge --lang python   # or ts, go
     constellation mock                              # sample runs on localhost:7070
-    constellation conformance -- python bridge.py   # 22 checks against the mock
+    constellation conformance -- python bridge.py   # 23 checks against the mock
     constellation results tail                      # print runs as they arrive
 
 [`examples/`](examples) holds three, each run in CI against the mock:

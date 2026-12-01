@@ -1,6 +1,7 @@
 """The Constellation API and Lattice, over HTTP, for the install tests (install.yml): one
 pass-yield run in the feed for each of the yamcs-bridge, openmct, lattice-bridge and cosmos-bridge
-connections and each run's totals (GET /predictions?run_id=), the topology config, the workspace's
+connections, then a contract-minimum alert (sat-1's weekly minimum at risk, 19.5 GB short), and
+each run's totals (GET /predictions?run_id=), the topology config, the workspace's
 contract minimum (12 GB, over the run's expected 10, so its pass is at risk), and the Lattice
 routes the bridge calls. CORS is the API's: any
 origin may GET /predictions/feed without credentials, as the Open MCT plugin does from a browser,
@@ -18,7 +19,7 @@ from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from api import ResultsApi, Unprocessable, item, output, to_otlp
+from api import ResultsApi, Unprocessable, item, output, sla_alert, sla_otlp, to_otlp
 
 CONNECTIONS = {
     "yamcs-bridge": None,
@@ -40,9 +41,9 @@ DOCUMENT = {
 }
 
 
-def feed() -> dict[str, dict[str, Any]]:
-    """Each connection's feed entry: a pass an hour from now, 10 GB expected, the run the whole
-    answer for the next day."""
+def feed() -> dict[str, list[dict[str, Any]]]:
+    """Each connection's feed entries: a pass an hour from now, 10 GB expected, the run the whole
+    answer for the next day; then an at-risk alert on a week running now."""
     made = datetime.now(UTC)
     at = made + timedelta(hours=1)
     gb = {"p10": 2.0, "p50": 10.0, "p90": 11.0}
@@ -72,7 +73,18 @@ def feed() -> dict[str, dict[str, Any]]:
             "window_to": (made + timedelta(days=1)).isoformat(),
         }
         otlp = to_otlp("t", [passed], made, run, output(connection, mapping))
-        entries[connection] = {"cursor": f"c{n}#run_{n}", "otlp": otlp}
+        alert = sla_alert(
+            period={
+                "kind": "week",
+                "start": (made - timedelta(days=1)).isoformat(),
+                "end": (made + timedelta(days=6)).isoformat(),
+            },
+            raised_at=made.isoformat(),
+        )
+        entries[connection] = [
+            {"cursor": f"c{n}#run_{n}", "otlp": otlp},
+            {"cursor": f"c{n}~#sla_{n}", "otlp": sla_otlp([alert], connection)},
+        ]
     return entries
 
 
@@ -154,7 +166,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.headers.get("x-api-key"):
                 return self.send(401, {"detail": "no API key"})
             consumer = urllib.parse.parse_qs(url.query).get("consumer", [""])[0]
-            mine = [ENTRIES[consumer]] if consumer in ENTRIES else []
+            mine = ENTRIES.get(consumer, [])
             try:
                 return self.send(200, ResultsApi(mine).call("GET", self.path))
             except Unprocessable as exc:

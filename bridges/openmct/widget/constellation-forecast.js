@@ -32,6 +32,9 @@
 //   <workflow> · passes       an Open MCT Plan: each forecast pass as an activity per antenna,
 //                             for Time Strips beside your own telemetry
 //   Forecast time strip       a Time Strip holding every workflow's plan
+//   Contract minimum alerts   (source 'api') each open contract-minimum (SLA) alert: a minimum
+//                             at risk or missed, in the API's words and numbers; each is also an
+//                             Open MCT notification once per alert key in this browser
 //
 // The view is the shared Constellation Forecast view (bridges/shared/forecast-view.js), the
 // same one the Yamcs page draws, so both show the same thing.
@@ -46,6 +49,11 @@ const id = (key) => ({ namespace: NS, key });
 // Records a page of a run, as the Python bridges read them, and the most pages read of one run.
 const PAGE_RECORDS = 400;
 const MAX_PAGES = 50;
+// Contract-minimum (SLA) alerts: each its own feed entry, never a run, as the bridges read them.
+const SLA_SCHEMA = 'constellation.sla_alert/v1';
+const SLA_KINDS = new Set(['minimum_at_risk', 'minimum_missed']);
+// Where this browser keeps the alert keys it notified, so a reload notifies none twice.
+const TOLD = 'constellation-sla-told';
 
 /** Whether a CSS colour is dark enough that the view should use its dark theme. */
 export function isDark(color) {
@@ -87,9 +95,48 @@ function plain(value) {
   return null;
 }
 
+/** The SLA alerts a feed resource carries; a record in another shape, or without the key and kind, is skipped. */
+export function slaAlerts(logs) {
+  return (logs.scopeLogs ?? [])
+    .flatMap((s) => s.logRecords ?? [])
+    .filter((r) => (r.attributes ?? []).some((kv) => kv.key === 'constellation.schema' && plain(kv.value) === SLA_SCHEMA))
+    .map((r) => plain(r.body ?? {}))
+    .filter((a) => a && typeof a.key === 'string' && SLA_KINDS.has(a.kind));
+}
+
+/** The open incidents among `alerts` (oldest first): the newest alert of each minimum and period, unless it cleared or is an at-risk one whose period ended at `at`. */
+export function openAlerts(alerts, at) {
+  const latest = new Map();
+  for (const a of alerts) latest.set(`${a.minimum_id}|${a.period?.start}`, a);
+  return [...latest.values()].filter((a) => a.cleared !== true && !(a.kind === 'minimum_at_risk' && Date.parse(a.period?.end) <= at));
+}
+
+/** An SLA alert as a person reads it: the API's own title and text, else its kind and scope. */
+export function alertText(a) {
+  const words = [a.title, a.text].filter((w) => typeof w === 'string' && w).map((w) => w.replace(/\.$/, ''));
+  if (words.length) return `${words.join('. ')}.`;
+  const scope = `${a.scope?.satellite_id ?? 'a satellite'}${a.scope?.band ? ` ${a.scope.band}-band` : ''}`;
+  return `${scope}: contract minimum ${a.kind === 'minimum_missed' ? 'missed' : 'at risk'}`;
+}
+
+/** An SLA alert's numbers as the API sent them, never computed here. */
+export function alertDetail(a) {
+  const amount = (label, v) => (typeof v === 'number' ? [`${label} ${v} ${a.unit ?? ''}`.trim()] : []);
+  return [
+    ...(a.period?.kind ? [`${a.period.kind} from ${a.period.start}`] : []),
+    ...amount('minimum', a.target),
+    ...amount('forecast', a.forecast),
+    ...amount('delivered', a.delivered),
+    ...amount('short by', a.shortfall),
+    ...(a.deadline ? [`decide by ${a.deadline}`] : []),
+    ...(Array.isArray(a.evidence_pass_ids) && a.evidence_pass_ids.length ? [`passes ${a.evidence_pass_ids.join(', ')}`] : []),
+  ].join(' · ');
+}
+
 /**
  * A load(name) over the Constellation results feed: the newest run of each workflow addressed to
- * `consumer`, as the objects the Yamcs bridge writes ("index.json", "workflow-<slug>.json").
+ * `consumer`, as the objects the Yamcs bridge writes ("index.json", "workflow-<slug>.json"), and
+ * "alerts.json": the open SLA alerts (openAlerts) of every alert entry read.
  */
 export function feedLoader({
   apiUrl = 'https://api.constellation.space',
@@ -99,6 +146,8 @@ export function feedLoader({
   now = Date.now,
 }) {
   const runs = new Map();
+  // Every SLA alert read, by key: the feed sends each once, a reread finds it again.
+  const alerts = new Map();
   let cursor = '';
   let reading;
   // A refused key stays refused until the page reloads with another, and a 429 (a rate limit,
@@ -149,7 +198,9 @@ export function feedLoader({
       for (const entry of page.entries) {
         for (const logs of entry.otlp.resourceLogs) {
           const resource = resourceOf(logs);
-          if (resource['constellation.connection'] === consumer) newest.set(resource['constellation.workflow'] || 'workflow', before);
+          if (resource['constellation.connection'] !== consumer) continue;
+          if (resource['constellation.kind'] === 'sla_alert') for (const a of slaAlerts(logs)) alerts.set(a.key, a);
+          else newest.set(resource['constellation.workflow'] || 'workflow', before);
         }
         before = entry.cursor;
       }
@@ -200,6 +251,7 @@ export function feedLoader({
 
   return async function load(name) {
     await (reading ||= read().finally(() => (reading = undefined)));
+    if (name === 'alerts.json') return { alerts: openAlerts([...alerts.values()], now()) };
     if (name === 'index.json') {
       const workflows = [...runs.values()].map(({ items, ...entry }) => entry);
       return { workflows: workflows.sort((a, b) => a.workflow.localeCompare(b.workflow)) };
@@ -250,10 +302,47 @@ export default function ConstellationForecast({
       if (!openmct.types.listKeys().includes(type) && plugin) openmct.install(openmct.plugins[plugin]());
     }
 
+    const alerting = source === 'api';
+    async function alerts() {
+      try {
+        return (await load('alerts.json')).alerts;
+      } catch {
+        return [];
+      }
+    }
+    if (alerting && openmct.notifications) {
+      let told;
+      try {
+        told = new Set(JSON.parse(globalThis.localStorage?.getItem(TOLD) || '[]'));
+      } catch {
+        told = new Set();
+      }
+      const tell = async () => {
+        for (const a of await alerts()) {
+          if (told.has(a.key)) continue;
+          told.add(a.key);
+          (a.kind === 'minimum_missed' ? openmct.notifications.error : openmct.notifications.alert).call(openmct.notifications, alertText(a));
+        }
+        try {
+          globalThis.localStorage?.setItem(TOLD, JSON.stringify([...told].slice(-500)));
+        } catch {
+          /* a page without storage notifies again after a reload */
+        }
+      };
+      tell();
+      setInterval(tell, refreshMs);
+    }
+
     openmct.types.addType('constellation.forecast', {
       name: 'Constellation Forecast',
       description: 'Forecasts from Constellation workflows: predicted passes and recommendations.',
       cssClass: 'icon-telemetry',
+      creatable: false,
+    });
+    openmct.types.addType('constellation.alerts', {
+      name: 'Constellation contract minimum alerts',
+      description: 'Contract minimums at risk or missed, from Constellation.',
+      cssClass: 'icon-alert-triangle',
       creatable: false,
     });
     openmct.types.addType('constellation.workflow', {
@@ -277,10 +366,12 @@ export default function ConstellationForecast({
             composition: [
               id('overview'),
               id('strip'),
+              ...(alerting ? [id('alerts')] : []),
               ...all.flatMap((w) => [id(`workflow:${w.workflow}`), ...(PLANNED.has(w.kind) ? [id(`plan:${w.workflow}`)] : [])]),
             ],
           };
         }
+        if (key === 'alerts' && alerting) return { identifier, name: 'Contract minimum alerts', type: 'constellation.alerts', location: 'constellation:root' };
         if (key === 'overview') return { identifier, name: 'Forecast overview', type: 'constellation.forecast', location: 'constellation:root' };
         if (key === 'strip') {
           const all = (await workflows()).filter((w) => PLANNED.has(w.kind));
@@ -317,6 +408,46 @@ export default function ConstellationForecast({
         }
         return undefined;
       },
+    });
+
+    openmct.objectViews.addProvider({
+      key: 'constellation.alerts-view',
+      name: 'Alerts',
+      cssClass: 'icon-alert-triangle',
+      canView: (object) => object.type === 'constellation.alerts',
+      view() {
+        let timer;
+        return {
+          show(element) {
+            const draw = async () => {
+              const open = await alerts();
+              const rows = open.reverse().map((a) => {
+                const row = document.createElement('div');
+                row.className = `constellation-alert ${a.kind}`;
+                row.style.margin = '0 0 12px';
+                const head = document.createElement('div');
+                head.style.fontWeight = 'bold';
+                head.textContent = `${a.kind === 'minimum_missed' ? 'Missed' : 'At risk'} · ${alertText(a)}`;
+                const detail = document.createElement('div');
+                detail.textContent = alertDetail(a);
+                row.append(head, detail);
+                return row;
+              });
+              if (!rows.length) {
+                rows.push(document.createElement('div'));
+                rows[0].textContent = 'No contract minimum at risk or missed.';
+              }
+              element.replaceChildren(...rows);
+            };
+            draw();
+            timer = setInterval(draw, refreshMs);
+          },
+          destroy() {
+            clearInterval(timer);
+          },
+        };
+      },
+      priority: () => 1,
     });
 
     openmct.objectViews.addProvider({

@@ -1902,3 +1902,61 @@ def test_injected_floats_are_rounded_to_three_decimals(bridge):
         "EXPECTED_GB_P50": 10.123,
         "PASSES": 3,
     }
+
+
+# --- contract-minimum (SLA) alerts ------------------------------------------------------------
+
+
+def alert_entry(n: int, *alerts: dict) -> dict:
+    return {"cursor": f"20261106T00000{n}.000000#sla_{n}", "otlp": api.sla_otlp(list(alerts), CONSUMER)}
+
+
+def test_every_minimum_value_is_an_item_of_the_minimum_packet(bridge):
+    module, _ = bridge
+    items = packet_items(TLM.read_text(), "TELEMETRY CONSTELLATION MINIMUM ")
+    assert list(module.minimum_packet(api.sla_alert())) == items
+
+
+@pytest.mark.parametrize(
+    "alert, level",
+    [(api.sla_alert(), 1), (api.sla_alert("minimum_missed"), 2), (api.sla_alert(cleared=True), 0)],
+)
+def test_the_minimum_packet_holds_the_alerts_numbers_as_sent(bridge, alert, level):
+    module, _ = bridge
+    out = module.minimum_packet(alert)
+    assert (out["LEVEL"], out["KIND"], out["SATELLITE"], out["BAND"]) == (
+        level,
+        alert["kind"],
+        "sat-1",
+        "X",
+    )
+    assert (out["TARGET"], out["SHORTFALL"]) == (100.0, alert["shortfall"])
+    assert (out["FORECAST"], out["DELIVERED"]) == (
+        (0.0, 70.25) if alert["kind"] == "minimum_missed" else (80.5, 0.0)
+    )
+    assert out["PERIOD_START"] == "2026-11-02 00:00Z" and out["EVIDENCE"] == "pass_a, pass_b"
+
+
+def test_an_alert_with_only_its_key_and_kind_still_fills_the_packet(bridge):
+    module, _ = bridge
+    out = module.minimum_packet({"key": "k", "kind": "minimum_at_risk"})
+    assert out["LEVEL"] == 1 and out["SATELLITE"] == "" and out["TARGET"] == 0.0
+
+
+def test_an_sla_alert_is_injected_said_once_and_never_reported_even_after_a_restart(
+    bridge, monkeypatch, capsys
+):
+    alert = api.sla_alert("minimum_missed")
+    feed = fed((1, [item(2, 10)])) + [alert_entry(2, alert)]
+    stored: dict[str, bytes] = {}
+    injected, reported, _ = ran(monkeypatch, feed, stored)
+    assert reported == ["run_1"]
+    minimum = [v for p, v in injected if p == "MINIMUM"]
+    assert minimum and minimum[-1]["LEVEL"] == 2 and minimum[-1]["DELIVERED"] == 70.25
+    # A warning in COSMOS's log messages (stderr outside COSMOS).
+    assert capsys.readouterr().err.count("CRITICAL: Sat One X-band: weekly minimum missed") == 1
+    # The same alert again (the feed read anew) after a restart: shown as before, never said again.
+    injected, reported, _ = ran(monkeypatch, feed + [alert_entry(3, alert)], stored)
+    said = capsys.readouterr()
+    assert reported == [] and "minimum missed" not in said.out + said.err
+    assert [v for p, v in injected if p == "MINIMUM"][-1]["LEVEL"] == 2
