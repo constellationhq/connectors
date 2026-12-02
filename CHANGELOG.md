@@ -20,6 +20,16 @@
     only once Lattice took it.
   - Open MCT, reading the API: a "Contract minimum alerts" object listing the open alerts, and an
     Open MCT notification once per alert key in each browser.
+- Pass profiles, opt-in and off by default: the next pass's profile as Constellation sends it
+  (usable seconds, conditions, what limits it, its worst margin, its cause and when). A pass from
+  a run before profiles reads as before.
+  - COSMOS: plugin variable `pass_profile` `on` injects a new `PASS_PROFILE` packet and adds a
+    "Pass profile" tab to the screen (`PROFILED` is `NO` for a pass without one).
+  - Yamcs: `PASS_PROFILE=1` sets new `next_pass_usable_s`, `next_pass_conditions`,
+    `next_pass_limit`, `next_pass_worst_*` and related parameters; install the new jar with the
+    bridge.
+  - Lattice: `PASS_PROFILE=true` adds the profile to each pass's status row and entity
+    description.
 
 ### For bridge authors
 
@@ -32,7 +42,8 @@
 
 - `Item` types an optional `profile` (`PassProfile`): a priced pass's kept points (AOS,
   peak, LOS, MODCOD switches, outage and rain edges), usable seconds, conditions, limit, worst
-  step and outage slices.
+  step and outage slices. `constellation_space.results.profile_summary()` reads its summary
+  fields as sent, None where one is missing.
 
 ## v0.9.0 (2026-12-01)
 
