@@ -802,3 +802,33 @@ def expected_gb(item: dict[str, Any]) -> dict[str, Any] | None:
         ):
             return gb
     return None
+
+
+def profile_summary(item: dict[str, Any]) -> dict[str, Any] | None:
+    """A priced pass's profile summary as the API sent it (os computes every value; none is
+    derived here): None for an item without one. A field the profile lacks is None."""
+    profile = item.get("profile")
+    if not isinstance(profile, dict):
+        return None
+
+    def number(*path: str) -> float | None:
+        v = sla_field(profile, *path)
+        return float(v) if isinstance(v, int | float) and not isinstance(v, bool) else None
+
+    def text(*path: str) -> str | None:
+        v = sla_field(profile, *path)
+        return v if isinstance(v, str) else None
+
+    truncated = profile.get("truncated")
+    return {
+        "usable_s": number("usable_s"),
+        "duration_s": number("duration_s"),
+        "conditions": text("conditions"),
+        "limit": text("limit"),
+        "worst_margin_db": number("worst", "margin_db"),
+        "worst_cause": text("worst", "cause"),
+        "worst_at": text("worst", "at"),
+        "truncated": ", ".join(t for t in truncated if isinstance(t, str))
+        if isinstance(truncated, list)
+        else None,
+    }
