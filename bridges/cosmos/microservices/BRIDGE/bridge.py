@@ -638,7 +638,8 @@ def minimum_packet(alert: dict[str, Any]) -> dict[str, Any]:
     (the forecast of a missed minimum, what an at-risk one delivered) is 0, as KIND says."""
     v = results.sla_values(alert)
     return {
-        "LEVEL": 2 if v["kind"] == "minimum_missed" else 0 if v["cleared"] else 1,
+        # A state item: COSMOS takes its state's name for a converted value, never its number.
+        "LEVEL": "MISSED" if v["kind"] == "minimum_missed" else "CLEARED" if v["cleared"] else "AT_RISK",
         "KIND": v["kind"],
         "SATELLITE": v["satellite"] or "",
         "BAND": v["band"] or "",

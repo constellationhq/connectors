@@ -1963,7 +1963,11 @@ def test_every_minimum_value_is_an_item_of_the_minimum_packet(bridge):
 
 @pytest.mark.parametrize(
     "alert, level",
-    [(api.sla_alert(), 1), (api.sla_alert("minimum_missed"), 2), (api.sla_alert(cleared=True), 0)],
+    [
+        (api.sla_alert(), "AT_RISK"),
+        (api.sla_alert("minimum_missed"), "MISSED"),
+        (api.sla_alert(cleared=True), "CLEARED"),
+    ],
 )
 def test_the_minimum_packet_holds_the_alerts_numbers_as_sent(bridge, alert, level):
     module, _ = bridge
@@ -1984,7 +1988,7 @@ def test_the_minimum_packet_holds_the_alerts_numbers_as_sent(bridge, alert, leve
 def test_an_alert_with_only_its_key_and_kind_still_fills_the_packet(bridge):
     module, _ = bridge
     out = module.minimum_packet({"key": "k", "kind": "minimum_at_risk"})
-    assert out["LEVEL"] == 1 and out["SATELLITE"] == "" and out["TARGET"] == 0.0
+    assert out["LEVEL"] == "AT_RISK" and out["SATELLITE"] == "" and out["TARGET"] == 0.0
 
 
 def test_an_sla_alert_is_injected_said_once_and_never_reported_even_after_a_restart(
@@ -1996,11 +2000,11 @@ def test_an_sla_alert_is_injected_said_once_and_never_reported_even_after_a_rest
     injected, reported, _ = ran(monkeypatch, feed, stored)
     assert reported == ["run_1"]
     minimum = [v for p, v in injected if p == "MINIMUM"]
-    assert minimum and minimum[-1]["LEVEL"] == 2 and minimum[-1]["DELIVERED"] == 70.25
+    assert minimum and minimum[-1]["LEVEL"] == "MISSED" and minimum[-1]["DELIVERED"] == 70.25
     # A warning in COSMOS's log messages (stderr outside COSMOS).
     assert capsys.readouterr().err.count("CRITICAL: Sat One X-band: weekly minimum missed") == 1
     # The same alert again (the feed read anew) after a restart: shown as before, never said again.
     injected, reported, _ = ran(monkeypatch, feed + [alert_entry(3, alert)], stored)
     said = capsys.readouterr()
     assert reported == [] and "minimum missed" not in said.out + said.err
-    assert [v for p, v in injected if p == "MINIMUM"][-1]["LEVEL"] == 2
+    assert [v for p, v in injected if p == "MINIMUM"][-1]["LEVEL"] == "MISSED"
