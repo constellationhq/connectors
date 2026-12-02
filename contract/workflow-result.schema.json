@@ -327,6 +327,39 @@
       "title": "KeptPoint",
       "type": "object"
     },
+    "Minimum": {
+      "description": "How a pass stands against the workspace's per-pass contract minimum.",
+      "properties": {
+        "gb": {
+          "description": "The per-pass minimum, GB (PUT /predictions/contract-minimum).",
+          "title": "Gb",
+          "type": "number"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "met",
+                "under",
+                "at_risk"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "met: even its p10 reaches the minimum; under: even its p90 falls short, a planned shortfall (such as a clear-sky pass the radio caps), not a risk; at_risk: the minimum lies between its p10 and p90, so the weather or interference decides it.",
+          "title": "Status"
+        }
+      },
+      "required": [
+        "gb",
+        "status"
+      ],
+      "title": "Minimum",
+      "type": "object"
+    },
     "PassProfile": {
       "description": "When and why a pass delivers. Each kept point holds until the next (the last until los), which gives back the pass's usable_s and its rate over whole steps (the item's capacity also drops the time before acquisition and while lock was lost): every MODCOD switch and 0 dB margin crossing is kept. Only a priced pass has one; a result from before it has none.",
       "properties": {
@@ -375,7 +408,7 @@
               "type": "string"
             }
           ],
-          "description": "What caps the pass's GB most: equipment when every step is at the radio's best MODCOD.",
+          "description": "What caps the pass's GB, the first that holds: weather or interference when the steps where it takes the MODCOD under the clear sky's lose 10% or more of the clear-sky GB; equipment when the clear sky reaches the radio's best MODCOD on at least half the steps; geometry when it does not and the pass peaks under 30 deg (a low pass); none otherwise (the link budget, not the pass, sets the rate).",
           "title": "Limit"
         },
         "los": {
@@ -384,7 +417,7 @@
           "type": "string"
         },
         "peak_at": {
-          "description": "The highest-elevation priced step.",
+          "description": "The highest-elevation priced step, the kept peak point; at.peak is the true peak, off the step grid.",
           "format": "date-time",
           "title": "Peak At",
           "type": "string"
@@ -396,6 +429,11 @@
           "title": "Points",
           "type": "array"
         },
+        "required_snr_db": {
+          "description": "The Es/N0 the link closes above on this pass's radio: its lowest MODCOD's threshold plus the implementation margin, the kernel's. Every point's margin_db is sinr_db less this, and clear_sky_margin_db is snr_db less this.",
+          "title": "Required Snr Db",
+          "type": "number"
+        },
         "slices": {
           "description": "Where the margin is below 0 dB.",
           "items": {
@@ -405,7 +443,7 @@
           "type": "array"
         },
         "truncated": {
-          "description": "The run window cuts the pass at these ends: its aos or los is the window's edge, not the satellite's rise or set.",
+          "description": "The pass is cut at these ends: its aos or los is the run window's edge, or the UTC midnight that ends a never-setting link's day slot, not the satellite's rise or set.",
           "items": {
             "anyOf": [
               {
@@ -472,10 +510,12 @@
           "$ref": "#/$defs/ProfilePoint"
         },
         "los": {
-          "$ref": "#/$defs/ProfilePoint"
+          "$ref": "#/$defs/ProfilePoint",
+          "description": "At los: the last priced step's values, held to the LOS as each point holds until the next."
         },
         "peak": {
-          "$ref": "#/$defs/ProfilePoint"
+          "$ref": "#/$defs/ProfilePoint",
+          "description": "At the true peak (the explain's max elevation and when it is), its link values straight between the priced steps around it and its MODCOD the kernel's pick there; the highest priced step when the pass has no refined peak."
         }
       },
       "required": [
@@ -715,9 +755,13 @@
     },
     "explain": {
       "additionalProperties": true,
-      "description": "The ledger: each node's value, unit and source behind the result, and its basis over a pass's steps where it has one: peak (at the highest-elevation step), max, min, mean or total.",
+      "description": "The ledger: each node's value, unit and source behind the result, and on a pass, every entry's basis over its steps: peak (at the highest-elevation step), max, min, mean or total. The snr entry is the clear-sky SNR, as the profile's snr_db; where an SNR model priced the pass, its own value (with its weather in it) is beside it as wet_value.",
       "title": "Explain",
       "type": "object"
+    },
+    "minimum": {
+      "$ref": "#/$defs/Minimum",
+      "description": "With a per-pass contract minimum set, how a priced pass stands against it: on a read, against the minimum now; on the feed, against the one when the run published."
     },
     "model_release_id": {
       "description": "The model release that produced a lane's result.",
