@@ -605,17 +605,29 @@ def test_every_view_shows_one_typical_value_never_a_p10_or_p90(tmp_path, kind):
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
-def test_the_gb_chart_axis_reaches_the_highest_hour(tmp_path):
-    # 250 GB in the next hour: an axis stepping by 100 must go to 300, not stop at 200.
-    soon = datetime.now(UTC).replace(minute=0, second=0, microsecond=0) + timedelta(minutes=30)
-    gb = {"p10": 250.0, "p50": 250.0, "p90": 250.0}
-    item = {**PASS, "target_at": soon.isoformat(), "value": gb, "explain": {}}
+def test_the_chart_and_breakdowns_are_the_runs_totals_never_a_sum_of_its_items(tmp_path):
+    """Two overlapping passes of one radio, 20 GB added up: the bars show what Constellation
+    serves (10 GB), and a run it serves no totals for says so rather than add the items up."""
+    twin = {**PASS, "entity": {**PASS["entity"], "id": "p2"}}
+    counted = {"passes": 2, "counted_passes": 1, "gb": 10.0, "minutes": 8.0}
+    station = {"passes": 2, "delivered_gb": 6.0, "possible_gb": 9.0}
+    runs = [
+        {"kind": "pass-yield", "totals": {"next_24h": {"by_satellite": {"sat-1": counted}},
+                                          "by_antenna": {PASS["entity"]["antenna_id"]: counted}}},
+        {"kind": "pass-yield"},
+        {"kind": "audit-ledger", "totals": {"by_station": {"gs-1": station}}},
+    ]
     script = (
         "import { VIEWS } from './forecast-view.js';"
-        f"console.log(JSON.stringify(VIEWS.chart({{kind: 'pass-yield'}}, {json.dumps([item])})))"
+        f"const items = {json.dumps([PASS, twin])};"
+        f"console.log(JSON.stringify({json.dumps(runs)}.flatMap((r) => [VIEWS.chart(r, items), VIEWS.breakdown(r, items)])))"
     )
-    axis = re.findall(r'class="cf-axis" x="\d+" y="[\d.]+" text-anchor="end">([^<]+)<', _node(tmp_path, script))
-    assert axis[-1] == "300"
+    chart, breakdown, bare_chart, bare_breakdown, audit, _ = _node(tmp_path, script)
+    for html in (chart, breakdown):
+        assert ">10.0</text>" in html and ">20.0</text>" not in html
+    for html in (bare_chart, bare_breakdown):
+        assert "serves no totals for this run" in html and "<svg" not in html
+    assert ">6.0</text>" in audit and "6.0 GB delivered of 9.0 possible, 2 passes" in audit
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
@@ -677,11 +689,13 @@ def test_charts_label_gb_at_one_decimal_and_counts_as_whole_numbers(tmp_path):
 
     days = [day("ant-1", 164), day("ant-2", 96)]
     plans = [{**PASS, "series": _steps("QPSK 1/2", "8PSK 2/3", "QPSK 1/2")}]
+    run = {"kind": "antenna-capacity", "totals": {"by_antenna": {
+        "ant-1": {"counted_passes": 9, "gb": 164}, "ant-2": {"counted_passes": 9, "gb": 96}}}}
     script = (
         "import { VIEWS } from './forecast-view.js';"
-        f"const days = {json.dumps(days)}, plans = {json.dumps(plans)};"
-        "console.log(JSON.stringify([VIEWS.chart({ kind: 'antenna-capacity' }, days),"
-        " VIEWS.breakdown({ kind: 'antenna-capacity' }, days), VIEWS.chart({ kind: 'modcod-plan' }, plans)]))"
+        f"const days = {json.dumps(days)}, plans = {json.dumps(plans)}, run = {json.dumps(run)};"
+        "console.log(JSON.stringify([VIEWS.chart(run, days),"
+        " VIEWS.breakdown(run, days), VIEWS.chart({ kind: 'modcod-plan' }, plans)]))"
     )
     grid, ranked, mix = _node(tmp_path, script)
     for gb in (grid, ranked):
@@ -713,7 +727,8 @@ def test_the_tiles_show_the_runs_totals_never_a_sum_of_its_items(tmp_path):
     """Two overlapping passes of one radio: 20 GB summed, 10 GB as Constellation counts them.
     With no totals served, a total tile shows nothing rather than a sum."""
     twin = {**PASS, "entity": {**PASS["entity"], "id": "p2"}}
-    day = {"by_satellite": {"sat-1": {"passes": 2, "counted_passes": 1, "gb": 10.0, "minutes": 8.0}}}
+    counted = {"passes": 2, "counted_passes": 1, "gb": 10.0, "minutes": 8.0}
+    day = {"overall": counted, "by_satellite": {"sat-1": {**counted, "gb": 99.0}}}
     audit = {"possible_gb": 40.0, "delivered_gb": 30.0, "delivered_share": 0.75, "dead_passes": 1}
     runs = [
         {"kind": "pass-yield", "workflow_version": 1, "totals": {"next_24h": day}},

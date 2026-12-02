@@ -26,6 +26,9 @@ class Entity(_Entity, total=False):
     satellite_id: str
     ground_station_id: str
     antenna_id: str
+    # A pass's or link's satellite downlink radio (its network config id) and that radio's band.
+    radio_id: str
+    band: str
     source: str
     # A pass's ground track, when known: points such as {t, latitude_deg, longitude_deg}.
     track: list[dict[str, Any]]
@@ -158,6 +161,12 @@ class PassProfile(_PassProfile, total=False):
     truncated: list[str]
 
 
+class Minimum(TypedDict):
+    gb: float
+    # met (even the p10 reaches it), under (even the p90 falls short) or at_risk (in between).
+    status: str
+
+
 class _Item(TypedDict):
     entity: Entity
     target_at: str
@@ -180,6 +189,8 @@ class Item(_Item, total=False):
     action: Action
     # A priced pass's profile: when and why it delivers.
     profile: PassProfile
+    # How a priced pass stands against the workspace's per-pass contract minimum, when one is set.
+    minimum: Minimum
     action_status: str
     # The action's own id across runs, and the id of the decision on it (once decided): a
     # bridge acts once per decision_id.

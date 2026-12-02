@@ -4,6 +4,25 @@
 
 ### For operators
 
+- The next 24 hours (COSMOS `NEXT_24H`, Yamcs `passes_next_24h` and
+  `expected_gb_next_24h_p50`, the Forecast page's tiles) read Constellation's own day total
+  (`totals.next_24h.overall`), not its satellites added up, so they match the platform to the
+  last digit.
+- COSMOS `CAPACITY`: `PASSES`, `SELLABLE_MIN` and `GB_P50` are the capacity run's totals as
+  Constellation serves them (`totals.overall`, over the run's window, a day by default), not
+  its antenna-days added up, which counted a satellite heard by two antennas twice. 0 when a
+  run serves no totals. `GB_P10` reads 0, as Constellation totals no p10.
+- The Forecast page (Open MCT, Yamcs, COSMOS) draws only what Constellation totals: the pass
+  chart is each satellite's expected GB over the next 24 hours (`totals.next_24h.by_satellite`)
+  in place of an hourly line that added passes up, the antenna breakdowns read
+  `totals.by_antenna` over the whole run, and the audit's stations read `totals.by_station`. A
+  run with no totals served says so.
+- Lattice rounds every number as the platform does (half away from zero: a -1.25 dB margin
+  reads -1.3, not -1.2) and says a pass profile in words (`clear sky`, not `clear_sky`); a
+  limit or cause of `none` is left out rather than read as "limited by none".
+- Yamcs with `PASS_PROFILE=1`: when the next pass has no profile, `next_pass_usable_s`,
+  `next_pass_duration_s` and `next_pass_worst_margin_db` turn NaN instead of keeping the last
+  pass's numbers.
 - Contract-minimum (SLA) alerts reach every mission control system. Constellation publishes each
   `minimum_at_risk` and `minimum_missed` alert as its own feed entry
   (`constellation.sla_alert/v1`); each bridge shows it once per alert key, keeps the keys it
@@ -33,6 +52,9 @@
 
 ### For bridge authors
 
+- Python `Item.minimum` and TypeScript `Result.minimum` (`gb`, `status` met, under or at_risk:
+  how a priced pass stands against the per-pass contract minimum), and `radio_id` and `band` on
+  the entity (the satellite downlink radio a pass or link uses), all optional.
 - An SLA alert entry carries a resource with `constellation.kind` `sla_alert` and no run: the
   Python, TypeScript and Go `unpack` leave it out, so a custom bridge reads on past it and
   reports nothing. `constellation_space.results.sla_alerts()` reads them. `constellation
@@ -40,6 +62,8 @@
 
 ### For developers
 
+- `tests/test_no_sums.py` fails when a bridge adds up GB, passes or minutes that Constellation
+  totals itself; read the run's totals (`results.run_totals`) instead.
 - `Item` types an optional `profile` (`PassProfile`): a priced pass's kept points (AOS,
   peak, LOS, MODCOD switches, outage and rain edges), usable seconds, conditions, limit, worst
   step and outage slices. `constellation_space.results.profile_summary()` reads its summary

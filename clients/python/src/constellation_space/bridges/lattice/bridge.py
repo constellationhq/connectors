@@ -58,6 +58,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from constellation_space import results
@@ -852,6 +853,17 @@ def _row(row_id: str, name: str, message: str, now: datetime) -> dict[str, Any]:
     }
 
 
+def dp1(x: float) -> str:
+    """x to one decimal, half away from zero as the platform rounds (-1.25 is -1.3, where Python's
+    own format says -1.2), so a number reads the same in Lattice as on the platform."""
+    return f"{Decimal(repr(x)).quantize(Decimal('0.1'), ROUND_HALF_UP):f}"
+
+
+def words(enum: str | None) -> str | None:
+    """A profile enum as words (clear_sky is clear sky); None for none, which says nothing."""
+    return enum.replace("_", " ") if enum and enum != "none" else None
+
+
 def profile_text(p: dict[str, Any]) -> str:
     """A pass's profile in words, its values as the API sent them; empty for a pass without one,
     or with PASS_PROFILE off."""
@@ -862,15 +874,16 @@ def profile_text(p: dict[str, Any]) -> str:
     if v["usable_s"] is not None:
         length = f" of {v['duration_s']:.0f}" if v["duration_s"] is not None else ""
         said.append(f"usable {v['usable_s']:.0f}{length} s")
-    if v["conditions"]:
-        said.append(f"conditions {v['conditions']}")
-    if v["limit"]:
-        said.append(f"limited by {v['limit']}")
+    if conditions := words(v["conditions"]):
+        said.append(f"conditions {conditions}")
+    if limit := words(v["limit"]):
+        said.append(f"limited by {limit}")
     if v["worst_margin_db"] is not None:
+        cause = words(v["worst_cause"])
         said.append(
-            f"worst margin {v['worst_margin_db']:.1f} dB"
+            f"worst margin {dp1(v['worst_margin_db'])} dB"
             + (f" at {v['worst_at'][11:16]}Z" if v["worst_at"] else "")
-            + (f" ({v['worst_cause']})" if v["worst_cause"] else "")
+            + (f" ({cause})" if cause else "")
         )
     return "; ".join(said)
 
@@ -881,10 +894,10 @@ def pass_row(p: dict[str, Any], floor: float, now: datetime) -> dict[str, Any]:
     elevation = results.max_elevation(p)
     return _row(
         f"pass|{e['id']}",
-        f"Pass {e['satellite_id']} · {p['target_at'][11:16]}Z · {gb:.1f} GB"
+        f"Pass {e['satellite_id']} · {p['target_at'][11:16]}Z · {dp1(gb)} GB"
         + ("" if ok else " · below floor"),
-        f"{gb:.1f} GB expected"
-        + (f" {'clears' if ok else 'is below'} the {floor:.1f} GB floor" if floor else "")
+        f"{dp1(gb)} GB expected"
+        + (f" {'clears' if ok else 'is below'} the {dp1(floor)} GB floor" if floor else "")
         + (f"; max elevation {elevation:.0f}°" if elevation is not None else "")
         + f"; LOS {p['until'][11:16]}Z"
         + (f"; {profile}" if (profile := profile_text(p)) else "")
@@ -909,8 +922,8 @@ def capacity_row(c: dict[str, Any], now: datetime) -> dict[str, Any]:
     v, day = c["value"], c["target_at"][:10]
     return _row(
         f"capacity|{day}",
-        f"Capacity {day} · {v['p50']:.1f} GB · {v['passes']} passes",
-        f"{v['p50']:.1f} GB expected over {v.get('sellable_min', 0):.0f} sellable minutes",
+        f"Capacity {day} · {dp1(v['p50'])} GB · {v['passes']} passes",
+        f"{dp1(v['p50'])} GB expected over {v.get('sellable_min', 0):.0f} sellable minutes",
         now,
     )
 
@@ -927,8 +940,8 @@ def antenna_entity(
     swaps = forecast.open_swaps(antenna, now)
     upcoming = forecast.upcoming(antenna, now)
     summary = " · ".join(
-        f"{p['entity']['satellite_id']} {p['target_at'][11:16]}Z {gb_of(p):.1f} GB"
-        + ("" if not floor else " ok" if gb_of(p) >= floor else f" below the {floor:.1f} GB floor")
+        f"{p['entity']['satellite_id']} {p['target_at'][11:16]}Z {dp1(gb_of(p))} GB"
+        + ("" if not floor else " ok" if gb_of(p) >= floor else f" below the {dp1(floor)} GB floor")
         for p in upcoming
     )
     rows = (
@@ -972,11 +985,11 @@ def antenna_entity(
                 {
                     "alertCode": "CONSTELLATION_LOW_YIELD_FORECAST",
                     "description": f"Forecast: {p['entity']['satellite_id']} at "
-                    f"{p['target_at'][11:16]}Z is expected to deliver {gb_of(p):.1f} GB, below the "
-                    f"{floor:.1f} GB floor",
+                    f"{p['target_at'][11:16]}Z is expected to deliver {dp1(gb_of(p))} GB, below the "
+                    f"{dp1(floor)} GB floor",
                     "level": "ALERT_LEVEL_ADVISORY",
                     "activeConditions": [
-                        {"conditionCode": "BELOW_FLOOR", "description": f"expected below {floor:.1f} GB"}
+                        {"conditionCode": "BELOW_FLOOR", "description": f"expected below {dp1(floor)} GB"}
                     ],
                 }
                 for p in low[:ALERTS_SHOWN]
@@ -1040,7 +1053,7 @@ def pass_entity(
         "expiryTime": iso(max(los, now) + timedelta(minutes=2)),
         "aliases": {
             "name": f"Forecast · {e['satellite_id']} @ {e['antenna_id']} "
-            f"{p['target_at'][11:16]}Z · {gb:.1f} GB"
+            f"{p['target_at'][11:16]}Z · {dp1(gb)} GB"
         },
         "ontology": {"platformType": "Forecast Pass", "template": "TEMPLATE_GEO"},
         **shape,
@@ -1119,7 +1132,7 @@ def rain_entity(
     e = swap["entity"]
     approved = results.action_state(swap) == "approved"
     fade = ((swap.get("explain") or {}).get("weather") or {}).get("value")
-    db = f" · {fade['p50']:.1f} dB" if isinstance(fade, dict) and "p50" in fade else ""
+    db = f" · {dp1(fade['p50'])} dB" if isinstance(fade, dict) and "p50" in fade else ""
     return {
         "entityId": rain_entity_id(e["id"]),
         "isLive": live,
@@ -1331,9 +1344,9 @@ def decide(task: dict[str, Any], antenna: str, forecast: Forecast, now: datetime
         return {
             **decision,
             "decision": "DENY",
-            "diagnostic": f"EXPECTED_GB_BELOW_FLOOR: expected {gb:.1f} GB < min={floor:.1f} GB",
+            "diagnostic": f"EXPECTED_GB_BELOW_FLOOR: expected {dp1(gb)} GB < min={dp1(floor)} GB",
         }
-    return {**decision, "decision": "ALLOW", "diagnostic": f"expected {gb:.1f} GB >= min={floor:.1f} GB"}
+    return {**decision, "decision": "ALLOW", "diagnostic": f"expected {dp1(gb)} GB >= min={dp1(floor)} GB"}
 
 
 def decide_backup(decision: dict[str, Any], swap: dict[str, Any], now: datetime) -> dict[str, Any]:
@@ -1365,9 +1378,9 @@ def decide_backup(decision: dict[str, Any], swap: dict[str, Any], now: datetime)
         return {
             **decision,
             "decision": "DENY",
-            "diagnostic": f"EXPECTED_GB_BELOW_FLOOR: backup expected {gb:.1f} GB < min={floor:.1f} GB",
+            "diagnostic": f"EXPECTED_GB_BELOW_FLOOR: backup expected {dp1(gb)} GB < min={dp1(floor)} GB",
         }
-    return {**decision, "decision": "ALLOW", "diagnostic": f"backup expected {gb:.1f} GB >= min={floor:.1f} GB"}
+    return {**decision, "decision": "ALLOW", "diagnostic": f"backup expected {dp1(gb)} GB >= min={dp1(floor)} GB"}
 
 
 def result(decision: dict[str, Any]) -> dict[str, Any]:
@@ -1376,8 +1389,8 @@ def result(decision: dict[str, Any]) -> dict[str, Any]:
     gb = decision.get("expected_gb")
     head = f"{decision['decision']} {decision['satellite_id']} on {decision['antenna_id']}"
     if gb:
-        head += f" AOS {decision['aos'][11:16]}Z: {gb['p50']:.1f} GB expected"
-    summary = f"{head}; floor {decision['min_gb']:.1f} GB. {decision['diagnostic']}"
+        head += f" AOS {decision['aos'][11:16]}Z: {dp1(gb['p50'])} GB expected"
+    summary = f"{head}; floor {dp1(decision['min_gb'])} GB. {decision['diagnostic']}"
     if decision.get("advisory"):
         summary += f". {decision['advisory']}"
     allowed = decision["decision"] == "ALLOW"

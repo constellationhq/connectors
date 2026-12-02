@@ -17,7 +17,8 @@ target's packets (targets/CONSTELLATION/cmd_tlm/tlm.txt):
     HELD              the soonest swap Constellation holds for a person to decide, read from
                       GET /predictions/actions, with the ids the APPROVE_SWAP and DECLINE_SWAP
                       commands take (cmd_tlm/cmd.txt, with the plugin's approvals on)
-    CAPACITY          one day's capacity across the antennas, and the tightest
+    CAPACITY          one day's antennas and the tightest, and the run's passes, minutes and GB
+                      across them as the API totals them
     MODCOD            the next pass's MODCOD plan
     RUN               the latest workflow run received, of any kind
     PASS_PROFILE      with the plugin's pass_profile on: NEXT_PASS's pass profile as the API
@@ -430,9 +431,13 @@ NO_SWAP: dict[str, Any] = {
 }
 
 
-def capacity_packet(items: list[dict[str, Any]], now: datetime) -> dict[str, Any] | None:
-    """CAPACITY: one day's capacity across the antennas (today's, else the next day forecast),
-    and the antenna with the least of it. None without antenna-day items."""
+def capacity_packet(
+    items: list[dict[str, Any]], now: datetime, totals: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
+    """CAPACITY: one day's antennas (today's, else the next day forecast) and the one with the
+    least, with the run's passes, minutes and GB across them as the API totals them (`totals`,
+    its whole window; 0 when it serves none), never summed here. None without antenna-day
+    items."""
     days = [
         i
         for i in items
@@ -445,15 +450,15 @@ def capacity_packet(items: list[dict[str, Any]], now: datetime) -> dict[str, Any
     day = today if today in dates else next((d for d in dates if d > today), dates[-1])
     rows = [d for d in days if d["target_at"][:10] == day]
     tightest = min(rows, key=lambda d: d["value"]["p50"])
-    # A run that forecasts p50 only has no wet tail: 0, as the packet field cannot be empty.
-    wet_tail = all(isinstance(r["value"].get("p10"), int | float) for r in rows)
+    run = (totals or {}).get("overall") or {}
     return {
         "DAY": day,
         "ANTENNAS": len(rows),
-        "PASSES": sum(int(r["value"].get("passes") or 0) for r in rows),
-        "SELLABLE_MIN": round(sum(float(r["value"].get("sellable_min") or 0) for r in rows), 1),
-        "GB_P10": round(sum(r["value"]["p10"] for r in rows), 3) if wet_tail else 0.0,
-        "GB_P50": round(sum(r["value"]["p50"] for r in rows), 3),
+        "PASSES": run.get("counted_passes", 0),
+        "SELLABLE_MIN": run.get("minutes", 0.0),
+        # Deprecated: the API totals no p10.
+        "GB_P10": 0.0,
+        "GB_P50": run.get("gb", 0.0),
         "TIGHTEST_ANTENNA": tightest["entity"]["id"],
         "TIGHTEST_GB_P50": round(tightest["value"]["p50"], 3),
         # The run's window covers only part of the day: its numbers are that part's.
@@ -675,8 +680,8 @@ def packets(
     `minimum` the workspace's contract minimum in GB, `satellites` those with a NEXT_PASS packet
     of their own (Constellation id to COSMOS name), `waiting` the actions read from
     GET /predictions/actions (None: no HELD packet), and `day` the pass run's totals.next_24h as
-    the API serves it: NEXT_24H's passes and GB are its satellites', which overlap nowhere, never
-    the passes summed here (None: no NEXT_24H)."""
+    the API serves it: NEXT_24H's passes and GB are its overall, never a sum here (None: no
+    NEXT_24H)."""
     upcoming = sorted(
         (p for p in passes if datetime.fromisoformat(p["until"]) > now),
         key=lambda p: p["target_at"],
@@ -693,13 +698,12 @@ def packets(
         "SWAP": {**NO_SWAP, "PENDING": pending},
     }
     if day is not None:
-        satellites_day = day["by_satellite"].values()
         out = {
             "NEXT_24H": {
-                "PASSES": sum(s["counted_passes"] for s in satellites_day),
+                "PASSES": day["overall"]["counted_passes"],
                 # Deprecated: the API totals no p10.
                 "EXPECTED_GB_P10": 0.0,
-                "EXPECTED_GB_P50": round(sum(s["gb"] for s in satellites_day), 3),
+                "EXPECTED_GB_P50": day["overall"]["gb"],
                 "AT_RISK": sum(at_risk(p, minimum) for p in upcoming_day),
             },
             **out,
@@ -757,6 +761,8 @@ class Forecast:
         # be approved (held_until): counted until then, not shown. None only in a 0.8.0 state.
         self.held: list[str | None] = []
         self.capacity: list[dict[str, Any]] | None = None
+        # The capacity run's totals as the API serves them; None when it serves none.
+        self.capacity_totals: dict[str, Any] | None = None
         self.plans: list[dict[str, Any]] | None = None
         # The pass run's totals.next_24h as the API serves it; None when it serves none.
         self.day: dict[str, Any] | None = None
@@ -798,6 +804,7 @@ class Forecast:
                 self.swap_workflows.append(slug)
         elif answers == "antenna-capacity":
             self.capacity = items
+            self.capacity_totals = totals
         elif answers == "modcod-plan":
             self.plans = modcod_plans(items)
         elif answers == "pass-yield":
@@ -846,7 +853,7 @@ class Forecast:
         if self.swaps is None:
             del out["SWAP"]
         if self.capacity is not None:
-            out["CAPACITY"] = capacity_packet(self.capacity, now) or NO_CAPACITY
+            out["CAPACITY"] = capacity_packet(self.capacity, now, self.capacity_totals) or NO_CAPACITY
         if self.plans is not None:
             out["MODCOD"] = modcod_packet(self.plans, now) or NO_MODCOD
         if self.run:
