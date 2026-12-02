@@ -62,6 +62,8 @@
 
 ### For developers
 
+- `tests/test_no_sums.py` fails when a bridge adds up GB, passes or minutes that Constellation
+  totals itself; read the run's totals (`results.run_totals`) instead.
 - `Item` types an optional `profile` (`PassProfile`): a priced pass's kept points (AOS,
   peak, LOS, MODCOD switches, outage and rain edges), usable seconds, conditions, limit, worst
   step and outage slices. `constellation_space.results.profile_summary()` reads its summary
