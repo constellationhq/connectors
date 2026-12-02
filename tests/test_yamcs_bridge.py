@@ -5,6 +5,7 @@ against the contract Constellation publishes."""
 import importlib.util
 import io
 import json
+import math
 import os
 import re
 import urllib.error
@@ -584,10 +585,22 @@ def test_the_pass_profile_parameters_are_the_next_pass_profile_as_the_api_sent_i
     }.items()
     xml = (ROOT_DIR / "bridges/yamcs/widget/mdb/constellation.xml").read_text()
     assert set(got) <= set(re.findall(r'<Parameter name="([a-z0-9_]+)"', xml))
-    # A pass from before profiles empties the texts and sets no number.
+    # A pass with no profile clears what the last one set: texts empty, numbers NaN.
     old = module.summary(list(module.priced_passes([PASS], TOKENS).values()), now)
     assert old["next_pass_conditions"] == old["next_pass_worst_cause"] == ""
-    assert "next_pass_usable_s" not in old and "next_pass_worst_margin_db" not in old
+    assert all(
+        math.isnan(old[f"next_pass_{k}"]) for k in ("usable_s", "duration_s", "worst_margin_db")
+    )
+
+
+def test_a_cleared_number_is_sent_as_nan_yamcs_reads(bridge):
+    module, yamcs = bridge
+    module.set_parameters({"next_pass_usable_s": math.nan, "next_pass_duration_s": 600.0})
+    batch = [w for m, p, w in yamcs.writes if p.endswith("parameters:batchSet")][-1]
+    sent = {r["id"]["name"].rsplit("/", 1)[1]: r["value"] for r in batch["request"]}
+    assert sent["next_pass_usable_s"] == {"type": "FLOAT", "floatValue": "NaN"}
+    assert sent["next_pass_duration_s"] == {"type": "FLOAT", "floatValue": 600.0}
+    json.dumps(batch, allow_nan=False)
 
 
 DAY_TOTALS = {

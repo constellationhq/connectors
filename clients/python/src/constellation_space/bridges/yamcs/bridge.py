@@ -40,6 +40,7 @@ Stdlib only, so it runs on any Python 3.12 image.
 """
 
 import json
+import math
 import os
 import re
 import sys
@@ -679,7 +680,8 @@ def ensure_parameter_list() -> None:
 def set_parameters(values: dict[str, Any]) -> None:
     def typed(v: Any) -> dict[str, Any]:
         if isinstance(v, float):
-            return {"type": "FLOAT", "floatValue": v}
+            # NaN is no JSON number; the protobuf JSON Yamcs reads takes it as a string.
+            return {"type": "FLOAT", "floatValue": "NaN" if math.isnan(v) else v}
         if isinstance(v, int):
             return {"type": "UINT32", "uint32Value": int(v)}
         return {"type": "STRING", "stringValue": str(v)}
@@ -743,14 +745,13 @@ def summary(
         if isinstance(nxt.get("max_elevation_deg"), int | float):
             values["next_pass_max_elevation"] = float(nxt["max_elevation_deg"])
         if PASS_PROFILE:
-            # A pass without a profile empties the texts, so none is left from an earlier pass;
-            # a number the API did not send is not set.
+            # A pass without a profile empties the texts and sets each number the API did not
+            # send to NaN, so none is left from an earlier pass.
             profile = results.profile_summary(upcoming[0]["item"]) or {}
             for k in ("conditions", "limit", "worst_cause", "worst_at", "truncated"):
                 values[f"next_pass_{k}"] = profile.get(k) or ""
             for k in ("usable_s", "duration_s", "worst_margin_db"):
-                if profile.get(k) is not None:
-                    values[f"next_pass_{k}"] = profile[k]
+                values[f"next_pass_{k}"] = profile[k] if profile.get(k) is not None else math.nan
     return values
 
 

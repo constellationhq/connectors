@@ -20,6 +20,9 @@
 - Lattice rounds every number as the platform does (half away from zero: a -1.25 dB margin
   reads -1.3, not -1.2) and says a pass profile in words (`clear sky`, not `clear_sky`); a
   limit or cause of `none` is left out rather than read as "limited by none".
+- Yamcs with `PASS_PROFILE=1`: when the next pass has no profile, `next_pass_usable_s`,
+  `next_pass_duration_s` and `next_pass_worst_margin_db` turn NaN instead of keeping the last
+  pass's numbers.
 - Contract-minimum (SLA) alerts reach every mission control system. Constellation publishes each
   `minimum_at_risk` and `minimum_missed` alert as its own feed entry
   (`constellation.sla_alert/v1`); each bridge shows it once per alert key, keeps the keys it
