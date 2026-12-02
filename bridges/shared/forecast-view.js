@@ -60,8 +60,6 @@ const gbOf = (item) => {
 // A MODCOD plan's series holds each switch, the first at AOS: its changes are the steps after it,
 // as the COSMOS MODCOD packet's CHANGES and the Lattice bridge count them.
 const changes = (series) => `${series.length - 1} change${series.length === 2 ? '' : 's'}`;
-// A row's value for the per-key bars: the expected GB.
-const expected = (item) => (gbOf(item) ? { value: gbOf(item).p50 } : null);
 const ledgerOf = (item) => item.explain?.ledger?.value || {};
 // A pass's max elevation: the ledger entry the orbit wrote, under whichever node wrote it.
 const elevationOf = (item) =>
@@ -75,7 +73,6 @@ const sourceLabel = (source) =>
 const shortAntenna = (id) => (id && id.includes('__') ? id.split('__').pop() : id);
 // "SITE-000000000001__ant0" as "000001 ant0": enough of the station to tell rows apart.
 const stationTag = (id) => (id && id.includes('__') ? `${id.split('__')[0].slice(-6)} ${shortAntenna(id)}` : id);
-const stationOf = (item) => item.entity.ground_station_id;
 const linkLabel = (item) =>
   item.entity.type === 'antenna'
     ? `${item.entity.id}`
@@ -85,42 +82,6 @@ const linkLabel = (item) =>
 
 const W = 640;
 const tip = (text) => `data-tip="${esc(text)}"`;
-
-function axisTicks(max, n = 4) {
-  if (!(max > 0)) return [0];
-  const raw = max / n;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) || raw;
-  // The top tick is at or above max, so the data never runs past the axis.
-  const out = [0];
-  while (out[out.length - 1] < max - step * 0.01) out.push(out[out.length - 1] + step);
-  return out;
-}
-
-/** The expected value as a line over time buckets. */
-function lineChart(buckets, { height = 180, unit = 'GB' } = {}) {
-  const pad = { l: 44, r: 12, t: 12, b: 26 };
-  const h = height;
-  const max = Math.max(...buckets.map((b) => b.p50), 0.001);
-  const ticks = axisTicks(max);
-  const top = ticks[ticks.length - 1];
-  const x = (i) => pad.l + (i / Math.max(buckets.length - 1, 1)) * (W - pad.l - pad.r);
-  const y = (v) => h - pad.b - (v / top) * (h - pad.t - pad.b);
-  const line = buckets.map((b, i) => `${i ? 'L' : 'M'}${x(i)},${y(b.p50)}`).join(' ');
-  const grid = ticks
-    .map((t) => `<line class="cf-grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}"/><text class="cf-axis" x="${pad.l - 6}" y="${y(t) + 4}" text-anchor="end">${big(t)}</text>`)
-    .join('');
-  const labels = buckets
-    .map((b, i) => (i % Math.ceil(buckets.length / 8) === 0 ? `<text class="cf-axis" x="${x(i)}" y="${h - 8}" text-anchor="middle">${esc(b.label)}</text>` : ''))
-    .join('');
-  const hits = buckets
-    .map(
-      (b, i) =>
-        `<rect class="cf-hit" x="${x(i) - (W - pad.l - pad.r) / buckets.length / 2}" y="${pad.t}" width="${(W - pad.l - pad.r) / buckets.length}" height="${h - pad.t - pad.b}" ${tip(`${b.label} · ${num(b.p50)} ${unit} expected · ${b.count} passes`)}/>`,
-    )
-    .join('');
-  return `<svg class="cf-chart" viewBox="0 0 ${W} ${h}" role="img" aria-label="Expected ${unit} over time">${grid}<path class="cf-line" d="${line}"/>${labels}${hits}</svg>`;
-}
 
 /** Horizontal bars, one row per key, each with an optional line from the bar to `to`. */
 function rangeBars(rows, { unit = 'GB', digits = 1 } = {}) {
@@ -219,34 +180,15 @@ function upcoming(run) {
   return run.items.filter((i) => !i.until || Date.parse(i.until) > now).sort((a, b) => a.target_at.localeCompare(b.target_at));
 }
 
-function hourly(items) {
-  const now = Date.now();
-  const start = Math.floor(now / 3600e3) * 3600e3;
-  const buckets = Array.from({ length: 24 }, (_, k) => ({ label: new Date(start + k * 3600e3).toISOString().slice(11, 16), p50: 0, count: 0 }));
-  for (const item of items) {
-    const g = gbOf(item);
-    const k = Math.floor((Date.parse(item.target_at) - start) / 3600e3);
-    if (!g || !(k >= 0 && k < 24)) continue;
-    buckets[k].p50 += g.p50;
-    buckets[k].count += 1;
-  }
-  return buckets;
+/** One row per group of a breakdown the run's totals serve (run.totals.by_*), largest first:
+ * never summed here, as overlapping passes of one radio or antenna count once only by its rule. */
+function served(groups, row) {
+  return Object.entries(groups || {})
+    .map(([label, g]) => ({ label, ...row(g) }))
+    .sort((a, b) => b.value - a.value);
 }
 
-function perKey(items, key, value) {
-  const out = new Map();
-  for (const item of items) {
-    const k = key(item);
-    const g = value(item);
-    if (!k || !g) continue;
-    const row = out.get(k) || { label: k, value: 0, count: 0 };
-    row.value += g.value;
-    if (g.to !== undefined) row.to = (row.to ?? 0) + g.to;
-    row.count += 1;
-    out.set(k, row);
-  }
-  return [...out.values()].sort((a, b) => b.value - a.value);
-}
+const unserved = '<p class="cf-empty">Constellation serves no totals for this run.</p>';
 
 const tile = (label, value, hint) => `<div class="cf-tile"><div class="cf-tile-value">${esc(value)}</div><div class="cf-tile-label">${esc(label)}</div>${hint ? `<div class="cf-tile-hint">${esc(hint)}</div>` : ''}</div>`;
 const section = (title, body, note) => `<section class="cf-section"><h3>${esc(title)}</h3>${note ? `<p class="cf-note">${esc(note)}</p>` : ''}${body}</section>`;
@@ -424,10 +366,10 @@ export const VIEWS = {
       );
     }
     if (run.kind === 'audit-ledger') {
-      const rows = perKey(items, stationOf, (i) => ({ value: ledgerOf(i).delivered_gb ?? 0, to: ledgerOf(i).possible_gb ?? 0 }));
+      const rows = served(run.totals?.by_station, (g) => ({ value: g.delivered_gb ?? 0, to: g.possible_gb ?? 0, count: g.passes }));
       return section(
         'Delivered against possible, per station',
-        rangeBars(rows.map((r) => ({ ...r, tip: `${r.label}: ${num(r.value)} GB delivered of ${num(r.to)} possible, ${r.count} passes` }))),
+        rows.length ? rangeBars(rows.map((r) => ({ ...r, tip: `${r.label}: ${num(r.value)} GB delivered of ${num(r.to)} possible, ${r.count} passes` }))) : unserved,
         'The bar is what was delivered; the line runs to what was possible.',
       );
     }
@@ -437,20 +379,23 @@ export const VIEWS = {
       const rows = [...mix.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([label, value]) => ({ label, value, tip: `${label}: chosen ${value} times across the plan` }));
       return section('MODCOD mix across the plan', rangeBars(rows, { unit: 'steps', digits: 0 }), 'How often each MODCOD is planned. Select a pass below to see its own plan.');
     }
-    return section('Expected GB over the next 24 hours', lineChart(hourly(items)), 'Hover an hour for its passes.');
+    const rows = served(run.totals?.next_24h?.by_satellite, (g) => ({ value: g.gb, count: g.counted_passes }));
+    return section(
+      'Expected GB per satellite, next 24 h',
+      rows.length ? rangeBars(rows.map((r) => ({ ...r, tip: `${r.label}: ${num(r.value)} GB expected over ${r.count} passes` }))) : unserved,
+      'From when the run was made, as Constellation totals it.',
+    );
   },
 
   breakdown(run, items) {
     if (['audit-ledger', 'modcod-plan', 'rfi-watch'].includes(run.kind)) return '';
+    const rows = served(run.totals?.by_antenna, (g) => ({ value: g.gb, count: g.counted_passes })).slice(0, 14);
     if (run.kind === 'antenna-capacity') {
-      const rows = perKey(items, (i) => i.entity.id, expected).slice(0, 14);
-      return section('Antennas ranked by expected GB', rangeBars(rows.map((r) => ({ ...r, label: shortAntenna(r.label) === r.label ? r.label : `${r.label.split('__')[0].slice(-6)} ${shortAntenna(r.label)}`, tip: `${r.label}: ${num(r.value)} GB expected over ${r.count} days` }))));
+      return section('Antennas ranked by expected GB', rows.length ? rangeBars(rows.map((r) => ({ ...r, label: shortAntenna(r.label) === r.label ? r.label : `${r.label.split('__')[0].slice(-6)} ${shortAntenna(r.label)}`, tip: `${r.label}: ${num(r.value)} GB expected over ${r.count} passes` }))) : unserved);
     }
-    const day = items.filter((i) => Date.parse(i.target_at) < Date.now() + 86400e3);
-    const rows = perKey(day, (i) => i.entity.antenna_id, expected).slice(0, 14);
     return section(
-      'Where the GB lands: antennas, next 24 h',
-      rangeBars(rows.map((r) => ({ ...r, label: stationTag(r.label), tip: `${r.label}: ${num(r.value)} GB expected over ${r.count} passes` }))),
+      'Where the GB lands: antennas, the whole run',
+      rows.length ? rangeBars(rows.map((r) => ({ ...r, label: stationTag(r.label), tip: `${r.label}: ${num(r.value)} GB expected over ${r.count} passes` }))) : unserved,
     );
   },
 
@@ -560,7 +505,6 @@ const STYLE = `
 .cf-note { color:var(--cf-muted); font-size:12px; margin:0 0 6px; }
 .cf-empty { color:var(--cf-muted); }
 .cf-chart { width:100%; height:auto; display:block; overflow:visible; }
-.cf-grid { stroke:var(--cf-line); stroke-width:1; }
 .cf-axis, .cf-label, .cf-value { font-size:9.5px; fill:var(--cf-muted); }
 .cf-chart { max-width:820px; }
 .cf-label { fill:var(--cf-ink); }
@@ -571,11 +515,9 @@ const STYLE = `
 .cf-dot { fill:var(--cf-series); stroke:var(--cf-surface); stroke-width:2; }
 .cf-dot-warn { fill:var(--cf-warn); stroke:var(--cf-surface); stroke-width:2; }
 .cf-heat { fill:var(--cf-series); fill-opacity:calc(.08 + var(--share) * .92); }
-.cf-hit { fill:transparent; }
 .cf-heat-label { font-size:9.5px; fill:var(--cf-ink); }
 .cf-on-dark { fill:#fff; }
 .cf-step-label { font-size:10px; fill:var(--cf-ink); }
-.cf-hit:hover { fill:var(--cf-line); }
 g[data-tip]:hover .cf-bar, g[data-tip]:hover .cf-dot { filter:brightness(1.15); }
 .cf-cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:10px; }
 .cf-card { border:1px solid var(--cf-line); border-left:3px solid var(--cf-warn); border-radius:8px; padding:10px 12px; background:var(--cf-surface); }
