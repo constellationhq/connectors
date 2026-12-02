@@ -1696,7 +1696,7 @@
   },
   "info": {
     "title": "ConstellationOS",
-    "version": "4.1.0"
+    "version": "4.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2612,7 +2612,7 @@
     },
     "/predictions/actions": {
       "get": {
-        "description": "The actions the workflow's current run holds for approval, each pending, approved,\nrejected, expired, superseded (the action predates gain_gb, so its gain is gross; it cannot\nbe approved), or unavailable with an unavailable_reason (offer_unavailable: it books a slot on a ground\nnetwork link since deleted; no_feed_output: the run published to no mission control\nconnection, so an approval would reach no one). A run holds an action when a policy step in approve mode follows the\nstep that suggested it. Only the newest run that delivered is listed, never a test run. A\ndecision belongs to the action, not the run: when the next run suggests the same action on\nthe same pass, it is listed as it was decided.",
+        "description": "The actions the workflow's current run holds for approval, each pending, approved,\nrejected, expired, superseded (the action predates gain_gb, so its gain is gross; it cannot\nbe approved), or unavailable with an unavailable_reason (offer_unavailable: it books a slot on a ground\nnetwork link since deleted; no_feed_output: the workflow has no feed output, so no mission\ncontrol connection would carry an approval and it cannot be approved; add a feed output and\nthe next run's actions can be). A run holds an action when a policy step in approve mode follows the\nstep that suggested it. Only the newest run that delivered is listed, never a test run. A\ndecision belongs to the action, not the run: when the next run suggests the same action on\nthe same pass, it is listed as it was decided.",
         "operationId": "list_actions_predictions_actions_get",
         "parameters": [
           {
@@ -2770,7 +2770,7 @@
             "description": "Workflows are off here, or no such run or held action."
           },
           "409": {
-            "description": "The action was decided already (action_decided; approving an approved action again is not an error), its deadline has passed (action_expired), a newer run or a newer version of the workflow answers it now (action_stale), the run was cancelled (run_cancelled), the run published to no mission control connection (no_feed_output), the action books a slot on a ground network link since deleted (offer_unavailable), or it predates gain_gb, so its gain is gross (action_superseded); both can still be rejected."
+            "description": "The action was decided already (action_decided; approving an approved action again is not an error), its deadline has passed (action_expired), a newer run or a newer version of the workflow answers it now (action_stale), the run was cancelled (run_cancelled), the workflow has no feed output, so no mission control connection would carry it (no_feed_output; add a feed output and the next run's actions can be approved), the action books a slot on a ground network link since deleted (offer_unavailable), or it predates gain_gb, so its gain is gross (action_superseded); both can still be rejected."
           },
           "410": {
             "description": "The run's stored data has expired (run_data_expired)."
@@ -2838,7 +2838,7 @@
             "description": "Workflows are off here, or no such run or held action."
           },
           "409": {
-            "description": "The action was decided already (action_decided; approving an approved action again is not an error), its deadline has passed (action_expired), a newer run or a newer version of the workflow answers it now (action_stale), the run was cancelled (run_cancelled), the run published to no mission control connection (no_feed_output), the action books a slot on a ground network link since deleted (offer_unavailable), or it predates gain_gb, so its gain is gross (action_superseded); both can still be rejected."
+            "description": "The action was decided already (action_decided; approving an approved action again is not an error), its deadline has passed (action_expired), a newer run or a newer version of the workflow answers it now (action_stale), the run was cancelled (run_cancelled), the workflow has no feed output, so no mission control connection would carry it (no_feed_output; add a feed output and the next run's actions can be approved), the action books a slot on a ground network link since deleted (offer_unavailable), or it predates gain_gb, so its gain is gross (action_superseded); both can still be rejected."
           },
           "410": {
             "description": "The run's stored data has expired (run_data_expired)."
@@ -3103,7 +3103,7 @@
     },
     "/predictions/contract-minimums": {
       "get": {
-        "description": "The workspace's contract minimums, each with os's suggested target for its scope, its open\nand next periods as the newest delivered run forecast them, and its closed periods as the pass\nlogs say. The ETag is the set's version, which a write names in If-Match.",
+        "description": "The workspace's contract minimums, each with os's suggested target for its scope, its open\nand next periods as the newest delivered run forecast them (one saved since that run, from\nits window, with its coverage), and its closed periods as the pass logs say. The ETag is the\nset's version, which a write names in If-Match.",
         "operationId": "list_contract_minimums_predictions_contract_minimums_get",
         "responses": {
           "200": {

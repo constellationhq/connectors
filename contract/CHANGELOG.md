@@ -6,6 +6,26 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 4.2.0
+
+- added `enum workflow-result.schema.json/properties/minimum/properties/status/anyOf/0 "at_risk"`
+- added `enum workflow-result.schema.json/properties/minimum/properties/status/anyOf/0 "met"`
+- added `enum workflow-result.schema.json/properties/minimum/properties/status/anyOf/0 "under"`
+- added `field workflow-result.schema.json/properties/minimum`
+- added `field workflow-result.schema.json/properties/minimum/properties/gb`
+- added `field workflow-result.schema.json/properties/minimum/properties/status`
+- added `field workflow-result.schema.json/properties/profile/properties/required_snr_db`
+-        "description": "The actions the workflow's current run holds for approval, each pending, approved,\nrejected, expired, superseded (the action predates gain_gb, so its gain is gross; it cannot\nbe approved), or unavailable with an unavailable_reason (offer_unavailable: it books a slot on a ground\nnetwork link since deleted; no_feed_output: the run published to no mission control\nconnection, so an approval would reach no one). A run holds an action when a policy step in approve mode follows the\nstep that suggested it. Only the newest run that delivered is listed, never a test run. A\ndecision belongs to the action, not the run: when the next run suggests the same action on\nthe same pass, it is listed as it was decided.",
+-            "description": "The action was decided already (action_decided; approving an approved action again is not an error), its deadline has passed (action_expired), a newer run or a newer version of the workflow answers it now (action_stale), the run was cancelled (run_cancelled), the run published to no mission control connection (no_feed_output), the action books a slot on a ground network link since deleted (offer_unavailable), or it predates gain_gb, so its gain is gross (action_superseded); both can still be rejected."
+-            "description": "The action was decided already (action_decided; approving an approved action again is not an error), its deadline has passed (action_expired), a newer run or a newer version of the workflow answers it now (action_stale), the run was cancelled (run_cancelled), the run published to no mission control connection (no_feed_output), the action books a slot on a ground network link since deleted (offer_unavailable), or it predates gain_gb, so its gain is gross (action_superseded); both can still be rejected."
+-        "description": "The workspace's contract minimums, each with os's suggested target for its scope, its open\nand next periods as the newest delivered run forecast them, and its closed periods as the pass\nlogs say. The ETag is the set's version, which a write names in If-Match.",
+-          "description": "What caps the pass's GB most: equipment when every step is at the radio's best MODCOD.",
+-          "description": "The highest-elevation priced step.",
+-          "description": "The run window cuts the pass at these ends: its aos or los is the window's edge, not the satellite's rise or set.",
+-          "$ref": "#/$defs/ProfilePoint"
+-          "$ref": "#/$defs/ProfilePoint"
+-      "description": "The ledger: each node's value, unit and source behind the result, and its basis over a pass's steps where it has one: peak (at the highest-elevation step), max, min, mean or total.",
+
 ## 4.1.0
 
 - added `enum workflow-result.schema.json/properties/profile/properties/conditions/anyOf/0 "clear_sky"`
