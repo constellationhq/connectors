@@ -596,6 +596,8 @@ DAY_TOTALS = {
         "from": "2026-11-05T09:00:00+00:00",
         "to": "2026-11-06T09:00:00+00:00",
         "complete": True,
+        # Rounded once from the raw sums: the bridge reads it, never its satellites added up.
+        "overall": {"passes": 4, "counted_passes": 3, "gb": 15.751, "minutes": 21.0},
         "by_satellite": {
             "sat-1": {"passes": 3, "counted_passes": 2, "gb": 12.5, "minutes": 16.0},
             "sat-2": {"passes": 1, "counted_passes": 1, "gb": 3.25, "minutes": 5.0},
@@ -612,7 +614,7 @@ def test_the_next_24h_parameters_are_the_apis_totals_never_a_sum_of_passes(bridg
     passes = module.priced_passes([PASS, overlapping], TOKENS)
     now = datetime(2026, 11, 5, 9, tzinfo=UTC)
     got = module.summary(list(passes.values()), now, DAY_TOTALS)
-    assert got["passes_next_24h"] == 3 and got["expected_gb_next_24h_p50"] == 15.75
+    assert got["passes_next_24h"] == 3 and got["expected_gb_next_24h_p50"] == 15.751
     without = module.summary(list(passes.values()), now, None)
     assert "passes_next_24h" not in without and "expected_gb_next_24h_p50" not in without
     assert without["next_pass_expected_gb_p50"] == 10.0
@@ -627,7 +629,7 @@ def test_a_run_reads_its_totals_for_the_parameters_and_the_forecast_page(bridge)
     assert doc["totals"] == DAY_TOTALS
     batch = [w for m, p, w in yamcs.writes if p.endswith("parameters:batchSet")][-1]
     set_ = {r["id"]["name"].rsplit("/", 1)[1]: r["value"] for r in batch["request"]}
-    assert set_["expected_gb_next_24h_p50"] == {"type": "FLOAT", "floatValue": 15.75}
+    assert set_["expected_gb_next_24h_p50"] == {"type": "FLOAT", "floatValue": 15.751}
 
 
 def test_the_delivery_report_names_the_run_and_what_was_written(bridge):

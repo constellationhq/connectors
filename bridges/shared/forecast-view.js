@@ -377,11 +377,11 @@ export const VIEWS = {
       const hint = approved || held ? `${approved} approved · ${held} awaiting approval` : `${booked} with a better backup`;
       return `<div class="cf-tiles">${tile('swaps to decide', swaps.length - approved, hint)}${tile('GB recovered', big(all?.recovered_gb), 'by the swaps that count (p50)')}${tile('soonest decision', soonest ? until(soonest.action.deadline) : '—', soonest ? `decide by ${minute(soonest.action.deadline)}` : '')}${tile('workflow version', `v${run.workflow_version}`)}</div>`;
     }
-    // The day from when the run was made; its satellites overlap nowhere, so they add up.
-    const day = run.totals?.next_24h && Object.values(run.totals.next_24h.by_satellite);
+    // The day from when the run was made.
+    const day = run.totals?.next_24h?.overall;
     const swaps = items.filter(actionable).length;
     const next = items.find((i) => Date.parse(i.target_at) > Date.now());
-    return `<div class="cf-tiles">${tile('passes, next 24 h', day ? day.reduce((s, b) => s + b.counted_passes, 0) : '—')}${tile('GB expected', big(day?.reduce((s, b) => s + b.gb, 0)), 'next 24 h from the run')}${swaps ? tile('swaps advised', swaps, 'see Risk below') : tile('next pass', next ? `${hhmm(next.target_at)}Z` : '—', next ? `${next.entity.satellite_id} @ ${shortAntenna(next.entity.antenna_id)}` : '')}${tile('workflow version', `v${run.workflow_version}`)}</div>`;
+    return `<div class="cf-tiles">${tile('passes, next 24 h', day?.counted_passes ?? '—')}${tile('GB expected', big(day?.gb), 'next 24 h from the run')}${swaps ? tile('swaps advised', swaps, 'see Risk below') : tile('next pass', next ? `${hhmm(next.target_at)}Z` : '—', next ? `${next.entity.satellite_id} @ ${shortAntenna(next.entity.antenna_id)}` : '')}${tile('workflow version', `v${run.workflow_version}`)}</div>`;
   },
 
   chart(run, items) {

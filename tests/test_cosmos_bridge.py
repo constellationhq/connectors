@@ -116,11 +116,13 @@ def entry(*parts: tuple[list[dict], str], system: str = "cosmos") -> dict:
 
 
 # A pass run's totals.next_24h as the API serves it: the passes it counts once per radio and
-# antenna, not every pass row.
+# antenna, not every pass row. overall is rounded once from the raw sums, so it need not equal
+# by_satellite added up; the bridge reads overall.
 DAY = {
     "from": NOW.isoformat(),
     "to": (NOW + timedelta(days=1)).isoformat(),
     "complete": True,
+    "overall": {"passes": 4, "counted_passes": 3, "gb": 24.751, "minutes": 21.0},
     "by_satellite": {
         "sat-1": {"passes": 3, "counted_passes": 2, "gb": 21.5, "minutes": 16.0},
         "sat-2": {"passes": 1, "counted_passes": 1, "gb": 3.25, "minutes": 5.0},
@@ -134,11 +136,11 @@ def test_the_next_pass_and_the_next_24_hours_as_the_api_totals_them(bridge):
     out = module.packets(passes, [], NOW, day=DAY)
     assert out["NEXT_PASS"]["AOS"] == "2026-11-06 14:00Z"
     assert out["NEXT_PASS"]["EXPECTED_GB_P50"] == 10 and out["NEXT_PASS"]["MAX_ELEVATION"] == 40.0
-    # Never the passes summed (30 GB over 2 here).
+    # The API's overall: never the passes summed (30 GB over 2 here), nor its satellites (24.75).
     assert out["NEXT_24H"] == {
         "PASSES": 3,
         "EXPECTED_GB_P10": 0.0,
-        "EXPECTED_GB_P50": 24.75,
+        "EXPECTED_GB_P50": 24.751,
         "AT_RISK": 0,
     }
     assert out["SWAP"] == module.NO_SWAP
@@ -515,7 +517,11 @@ def test_a_kind_no_run_has_brought_is_not_injected_as_a_forecast_of_nothing(brid
     # A swap run brings HELD too: what Constellation holds for a decision.
     assert [p for p, _ in injected] == ["SWAP", "HELD", "RUN"]
     injected.clear()
-    empty_day = {**DAY, "by_satellite": {}}
+    empty_day = {
+        **DAY,
+        "overall": {"passes": 0, "counted_passes": 0, "gb": 0.0, "minutes": 0.0},
+        "by_satellite": {},
+    }
     forecast.take(_resource("pass-yield"), [], {"next_24h": empty_day})
     forecast.publish(NOW)
     sent = dict(injected)

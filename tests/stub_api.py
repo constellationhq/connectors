@@ -93,7 +93,7 @@ ENTRIES = feed()
 COUNTED = {"passes": 1, "counted_passes": 1, "gb": 10.0, "minutes": 8.0}
 TOTALS = {
     "overall": {**COUNTED, "streamed_gb": 0.0, "at_risk": None, "recovered_gb": None},
-    "next_24h": {"complete": True, "by_satellite": {"sat-1": COUNTED}},
+    "next_24h": {"complete": True, "overall": COUNTED, "by_satellite": {"sat-1": COUNTED}},
 }
 CALLS: list[tuple[str, str]] = []
 # As the API's CORS: the configured origins (the platform's) on every route, any origin on the

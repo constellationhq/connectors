@@ -713,7 +713,8 @@ def test_the_tiles_show_the_runs_totals_never_a_sum_of_its_items(tmp_path):
     """Two overlapping passes of one radio: 20 GB summed, 10 GB as Constellation counts them.
     With no totals served, a total tile shows nothing rather than a sum."""
     twin = {**PASS, "entity": {**PASS["entity"], "id": "p2"}}
-    day = {"by_satellite": {"sat-1": {"passes": 2, "counted_passes": 1, "gb": 10.0, "minutes": 8.0}}}
+    counted = {"passes": 2, "counted_passes": 1, "gb": 10.0, "minutes": 8.0}
+    day = {"overall": counted, "by_satellite": {"sat-1": {**counted, "gb": 99.0}}}
     audit = {"possible_gb": 40.0, "delivered_gb": 30.0, "delivered_share": 0.75, "dead_passes": 1}
     runs = [
         {"kind": "pass-yield", "workflow_version": 1, "totals": {"next_24h": day}},

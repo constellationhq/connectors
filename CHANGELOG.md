@@ -4,6 +4,10 @@
 
 ### For operators
 
+- The next 24 hours (COSMOS `NEXT_24H`, Yamcs `passes_next_24h` and
+  `expected_gb_next_24h_p50`, the Forecast page's tiles) read Constellation's own day total
+  (`totals.next_24h.overall`), not its satellites added up, so they match the platform to the
+  last digit.
 - Contract-minimum (SLA) alerts reach every mission control system. Constellation publishes each
   `minimum_at_risk` and `minimum_missed` alert as its own feed entry
   (`constellation.sla_alert/v1`); each bridge shows it once per alert key, keeps the keys it
@@ -33,9 +37,6 @@
 
 ### For bridge authors
 
-- `constellation_space.models`: `Item.minimum` (`gb`, `status` met, under or at_risk: how a
-  priced pass stands against the per-pass contract minimum) and `Entity.radio_id` and
-  `Entity.band` (the satellite downlink radio a pass or link uses), all optional.
 - An SLA alert entry carries a resource with `constellation.kind` `sla_alert` and no run: the
   Python, TypeScript and Go `unpack` leave it out, so a custom bridge reads on past it and
   reports nothing. `constellation_space.results.sla_alerts()` reads them. `constellation
@@ -47,6 +48,9 @@
   peak, LOS, MODCOD switches, outage and rain edges), usable seconds, conditions, limit, worst
   step and outage slices. `constellation_space.results.profile_summary()` reads its summary
   fields as sent, None where one is missing.
+- `constellation_space.models`: `Item.minimum` (`gb`, `status` met, under or at_risk: how a
+  priced pass stands against the per-pass contract minimum) and `Entity.radio_id` and
+  `Entity.band` (the satellite downlink radio a pass or link uses), all optional.
 
 ## v0.9.0 (2026-12-01)
 

@@ -675,8 +675,8 @@ def packets(
     `minimum` the workspace's contract minimum in GB, `satellites` those with a NEXT_PASS packet
     of their own (Constellation id to COSMOS name), `waiting` the actions read from
     GET /predictions/actions (None: no HELD packet), and `day` the pass run's totals.next_24h as
-    the API serves it: NEXT_24H's passes and GB are its satellites', which overlap nowhere, never
-    the passes summed here (None: no NEXT_24H)."""
+    the API serves it: NEXT_24H's passes and GB are its overall, never a sum here (None: no
+    NEXT_24H)."""
     upcoming = sorted(
         (p for p in passes if datetime.fromisoformat(p["until"]) > now),
         key=lambda p: p["target_at"],
@@ -693,13 +693,12 @@ def packets(
         "SWAP": {**NO_SWAP, "PENDING": pending},
     }
     if day is not None:
-        satellites_day = day["by_satellite"].values()
         out = {
             "NEXT_24H": {
-                "PASSES": sum(s["counted_passes"] for s in satellites_day),
+                "PASSES": day["overall"]["counted_passes"],
                 # Deprecated: the API totals no p10.
                 "EXPECTED_GB_P10": 0.0,
-                "EXPECTED_GB_P50": round(sum(s["gb"] for s in satellites_day), 3),
+                "EXPECTED_GB_P50": day["overall"]["gb"],
                 "AT_RISK": sum(at_risk(p, minimum) for p in upcoming_day),
             },
             **out,

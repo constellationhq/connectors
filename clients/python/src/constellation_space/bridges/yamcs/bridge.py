@@ -719,9 +719,8 @@ def summary(
     passes: list[dict[str, Any]], now: datetime, totals: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     """The /ConstellationForecast parameters from the newest run's priced passes and its totals.
-    The next 24 hours are the API's (totals.next_24h, the day from when the run was made): its
-    satellites' counted passes and GB, which overlap nowhere, never the passes summed here. A run
-    with no totals served sets neither."""
+    The next 24 hours are the API's (totals.next_24h.overall, the day from when the run was
+    made), never the passes summed here. A run with no totals served sets neither."""
     upcoming = sorted(
         (p for p in passes if datetime.fromisoformat(p["item"]["until"]) > now),
         key=lambda p: p["item"]["target_at"],
@@ -729,9 +728,8 @@ def summary(
     values: dict[str, Any] = {}
     day = (totals or {}).get("next_24h")
     if day:
-        satellites = day["by_satellite"].values()
-        values["passes_next_24h"] = sum(s["counted_passes"] for s in satellites)
-        values["expected_gb_next_24h_p50"] = round(sum(s["gb"] for s in satellites), 3)
+        values["passes_next_24h"] = day["overall"]["counted_passes"]
+        values["expected_gb_next_24h_p50"] = day["overall"]["gb"]
     if upcoming:
         nxt, entity = upcoming[0]["values"], upcoming[0]["item"]["entity"]
         values |= {
