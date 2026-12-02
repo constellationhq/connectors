@@ -170,3 +170,25 @@ TELEMETRY CONSTELLATION MINIMUM BIG_ENDIAN "The latest contract-minimum alert: a
   APPEND_ITEM MINIMUM_ID 256 STRING "The contract minimum"
   APPEND_ITEM RUN_ID 512 STRING "The run whose forecast raised it; empty when the period close did"
   APPEND_ITEM RAISED 256 STRING "When Constellation raised it, UTC"
+TELEMETRY CONSTELLATION PASS_PROFILE BIG_ENDIAN "Forecast: the next pass's profile, as Constellation sent it (plugin pass_profile on)"
+  ALLOW_SHORT
+  APPEND_ITEM SATELLITE 512 STRING "Satellite id"
+  APPEND_ITEM ANTENNA 512 STRING "Antenna id"
+  APPEND_ITEM AOS 256 STRING "Predicted acquisition of signal, UTC"
+  APPEND_ITEM PROFILED 8 UINT "YES when the pass has a profile; NO for a run from before profiles, the rest then empty or 0"
+    STATE NO 0
+    STATE YES 1
+  APPEND_ITEM USABLE_S 64 FLOAT "Seconds the link closes (margin at or above 0 dB)"
+    UNITS Seconds s
+    FORMAT_STRING "%.0f"
+  APPEND_ITEM DURATION_S 64 FLOAT "Pass length"
+    UNITS Seconds s
+    FORMAT_STRING "%.0f"
+  APPEND_ITEM CONDITIONS 128 STRING "clear_sky, rain, outage or no_link"
+  APPEND_ITEM LIMIT 128 STRING "What caps the pass's GB most: geometry, weather, interference, equipment or none"
+  APPEND_ITEM WORST_MARGIN_DB 64 FLOAT "Lowest link margin over the pass (p50); below 0 is an outage"
+    UNITS Decibels dB
+    FORMAT_STRING "%.2f"
+  APPEND_ITEM WORST_CAUSE 128 STRING "Why the margin is lowest there: rain, elevation, interference or none"
+  APPEND_ITEM WORST_AT 256 STRING "When the margin is lowest, UTC"
+  APPEND_ITEM TRUNCATED 128 STRING "The ends the run window cuts (aos, los), empty when none"

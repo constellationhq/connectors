@@ -119,23 +119,24 @@ def test_the_interface_sends_the_key_only_over_https_or_to_this_machine(interfac
         assert it.connected()
 
 
+def render(path: Path, **variables: str) -> str:
+    script = (
+        "b = binding; ARGV.each_slice(2) { |k, v| b.local_variable_set(k.to_sym, v) };"
+        " print ERB.new(File.read(ENV['FILE']), trim_mode: '-').result(b)"
+    )
+    args = [x for kv in variables.items() for x in kv]
+    return subprocess.run(
+        ["ruby", "-rerb", "-e", script, *args],
+        env={**os.environ, "FILE": str(path)},
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+
+
 @pytest.mark.skipif(shutil.which("ruby") is None, reason="needs ruby to render the ERB")
 @pytest.mark.parametrize("approvals", ["off", "on"])
 def test_the_commands_and_their_interface_come_only_with_approvals_on(approvals):
-    def render(path: Path, **variables: str) -> str:
-        script = (
-            "b = binding; ARGV.each_slice(2) { |k, v| b.local_variable_set(k.to_sym, v) };"
-            " print ERB.new(File.read(ENV['FILE']), trim_mode: '-').result(b)"
-        )
-        args = [x for kv in variables.items() for x in kv]
-        return subprocess.run(
-            ["ruby", "-rerb", "-e", script, *args],
-            env={**os.environ, "FILE": str(path)},
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-
     on = approvals == "on"
     cmd = render(PLUGIN / "targets/CONSTELLATION/cmd_tlm/cmd.txt", approvals=approvals)
     assert ("COMMAND CONSTELLATION APPROVE_SWAP" in cmd) is on
@@ -149,17 +150,44 @@ def test_the_commands_and_their_interface_come_only_with_approvals_on(approvals)
         outcomes="",
         timeline="off",
         approvals=approvals,
+        pass_profile="off",
     )
     assert ("INTERFACE CONSTELLATION_INT constellation_interface.py https://api.test" in plugin) is on
     screen = render(
         PLUGIN / "targets/CONSTELLATION/screens/forecast.txt",
         satellites="sat-1=KESTREL1",
         approvals=approvals,
+        pass_profile="off",
     )
     assert screen.count("BUTTON") == (2 if on else 0)
     # With approvals off the waiting swap says where to decide it instead.
     assert ("Decide on the Constellation Platform" in screen) is not on
     assert "VALUE CONSTELLATION NEXT_PASS_KESTREL1 AOS" in screen and "<%" not in screen
+
+
+@pytest.mark.skipif(shutil.which("ruby") is None, reason="needs ruby to render the ERB")
+@pytest.mark.parametrize("pass_profile", ["off", "on"])
+def test_the_pass_profile_tab_and_its_switch_come_only_with_pass_profile_on(pass_profile):
+    on = pass_profile == "on"
+    plugin = render(
+        PLUGIN / "plugin.txt",
+        constellation_api_url="https://api.test",
+        consumer="cosmos-bridge",
+        satellites="",
+        outcomes="",
+        timeline="off",
+        approvals="off",
+        pass_profile=pass_profile,
+    )
+    assert f"ENV PASS_PROFILE {pass_profile}" in plugin
+    assert "VARIABLE pass_profile off" in (PLUGIN / "plugin.txt").read_text()
+    screen = render(
+        PLUGIN / "targets/CONSTELLATION/screens/forecast.txt",
+        satellites="",
+        approvals="off",
+        pass_profile=pass_profile,
+    )
+    assert ('TABITEM "Pass profile"' in screen) is on and "<%" not in screen
 
 
 # The script helper.

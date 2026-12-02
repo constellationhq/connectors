@@ -534,6 +534,49 @@ def test_the_run_packet_says_it_is_the_latest_run_not_the_source_of_every_value(
     assert 'VERTICALBOX "Latest run received"' in (target / "screens/forecast.txt").read_text()
 
 
+def test_pass_profile_is_off_by_default_and_injects_nothing(bridge):
+    module, injected = bridge
+    assert module.PROFILE_ON is False
+    forecast = module.Forecast()
+    forecast.take(_resource("pass-yield"), [item(2, 10, profile=api.pass_profile())])
+    forecast.publish(NOW)
+    assert "PASS_PROFILE" not in dict(injected)
+
+
+def test_pass_profile_is_the_next_pass_profile_as_the_api_sent_it(bridge, monkeypatch):
+    module, injected = bridge
+    monkeypatch.setattr(module, "PROFILE_ON", True)
+    aos = (NOW + timedelta(hours=2)).isoformat()
+    profiled = item(2, 10, profile=api.pass_profile(aos, truncated=["los"]))
+    # Through the feed's own encoding, where a whole number arrives as an int.
+    (part,) = module.results.unpack(entry(([item(-1, 9), profiled], CONSUMER)), CONSUMER)
+    forecast = module.Forecast()
+    forecast.take(_resource("pass-yield"), part[1])
+    forecast.publish(NOW)
+    assert module.fit(module.NO_PROFILE) == module.NO_PROFILE
+    assert dict(injected)["PASS_PROFILE"] == {
+        "SATELLITE": "sat-1",
+        "ANTENNA": "ant-1",
+        "AOS": "2026-11-06 14:00Z",
+        "PROFILED": "YES",
+        "USABLE_S": 540.0,
+        "DURATION_S": 600.0,
+        "CONDITIONS": "rain",
+        "LIMIT": "weather",
+        "WORST_MARGIN_DB": -1.25,
+        "WORST_CAUSE": "rain",
+        "WORST_AT": "2026-11-06 14:05Z",
+        "TRUNCATED": "los",
+    }
+
+
+def test_a_pass_without_a_profile_reads_profiled_no_and_no_pass_reads_none(bridge):
+    module, _ = bridge
+    old = module.profile_packet([item(2, 10)], NOW)
+    assert old == {**module.NO_PROFILE, "SATELLITE": "sat-1", "ANTENNA": "ant-1", "AOS": "2026-11-06 14:00Z"}
+    assert module.profile_packet([item(-1, 9)], NOW) == module.NO_PROFILE
+
+
 def tlm_items() -> list[tuple[str, str, int, str]]:
     """Every item of tlm.txt: (packet, item, bits, type)."""
     rows, packet = [], ""
@@ -1411,6 +1454,7 @@ def test_the_screen_shows_every_packet_and_only_items_the_packets_have():
         ("CAPACITY", "NO_CAPACITY"),
         ("MODCOD", "NO_MODCOD"),
         ("HELD", "NO_HELD"),
+        ("PASS_PROFILE", "NO_PROFILE"),
     ],
 )
 def test_each_empty_packet_writes_every_item_of_its_packet(bridge, packet, empty):
@@ -1919,7 +1963,11 @@ def test_every_minimum_value_is_an_item_of_the_minimum_packet(bridge):
 
 @pytest.mark.parametrize(
     "alert, level",
-    [(api.sla_alert(), 1), (api.sla_alert("minimum_missed"), 2), (api.sla_alert(cleared=True), 0)],
+    [
+        (api.sla_alert(), "AT_RISK"),
+        (api.sla_alert("minimum_missed"), "MISSED"),
+        (api.sla_alert(cleared=True), "CLEARED"),
+    ],
 )
 def test_the_minimum_packet_holds_the_alerts_numbers_as_sent(bridge, alert, level):
     module, _ = bridge
@@ -1940,7 +1988,7 @@ def test_the_minimum_packet_holds_the_alerts_numbers_as_sent(bridge, alert, leve
 def test_an_alert_with_only_its_key_and_kind_still_fills_the_packet(bridge):
     module, _ = bridge
     out = module.minimum_packet({"key": "k", "kind": "minimum_at_risk"})
-    assert out["LEVEL"] == 1 and out["SATELLITE"] == "" and out["TARGET"] == 0.0
+    assert out["LEVEL"] == "AT_RISK" and out["SATELLITE"] == "" and out["TARGET"] == 0.0
 
 
 def test_an_sla_alert_is_injected_said_once_and_never_reported_even_after_a_restart(
@@ -1952,11 +2000,11 @@ def test_an_sla_alert_is_injected_said_once_and_never_reported_even_after_a_rest
     injected, reported, _ = ran(monkeypatch, feed, stored)
     assert reported == ["run_1"]
     minimum = [v for p, v in injected if p == "MINIMUM"]
-    assert minimum and minimum[-1]["LEVEL"] == 2 and minimum[-1]["DELIVERED"] == 70.25
+    assert minimum and minimum[-1]["LEVEL"] == "MISSED" and minimum[-1]["DELIVERED"] == 70.25
     # A warning in COSMOS's log messages (stderr outside COSMOS).
     assert capsys.readouterr().err.count("CRITICAL: Sat One X-band: weekly minimum missed") == 1
     # The same alert again (the feed read anew) after a restart: shown as before, never said again.
     injected, reported, _ = ran(monkeypatch, feed + [alert_entry(3, alert)], stored)
     said = capsys.readouterr()
     assert reported == [] and "minimum missed" not in said.out + said.err
-    assert [v for p, v in injected if p == "MINIMUM"][-1]["LEVEL"] == 2
+    assert [v for p, v in injected if p == "MINIMUM"][-1]["LEVEL"] == "MISSED"

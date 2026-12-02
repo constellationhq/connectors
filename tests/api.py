@@ -10,7 +10,7 @@ schema and mapping version it names; regenerate it from the API when either chan
 import json
 import re
 import urllib.parse
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -200,6 +200,53 @@ def sla_alert(kind: str = "minimum_at_risk", **fields: Any) -> dict[str, Any]:
         "text": ("Delivered 70.25 GB" if missed else "Forecast 80.5 GB")
         + " against a minimum of 100 GB for the period from 2026-11-02 00:00Z.",
         "raised_at": "2026-11-05T01:00:00+00:00",
+        **fields,
+    }
+
+
+def pass_profile(aos: str = "2026-11-05T10:00:00+00:00", **fields: Any) -> dict[str, Any]:
+    """A priced pass's profile as os sends it (constellation.item/v2 `profile`): a 600 s pass
+    with rain from 10:04Z that drops the link for 60 s, so 540 s usable."""
+
+    def at(s: int) -> str:
+        return (datetime.fromisoformat(aos) + timedelta(seconds=s)).isoformat()
+
+    def point(s: int, kind: str, margin: float, rain: float, modcod: str) -> dict[str, Any]:
+        return {
+            "t": at(s),
+            "kind": kind,
+            "elevation_deg": 30.0,
+            "snr_db": 14.0,
+            "rain_db": rain,
+            "sinr_db": 14.0 - rain,
+            "margin_db": margin,
+            "clear_sky_margin_db": margin + rain,
+            "modcod": modcod,
+            "rate_mbps": 0.0 if margin < 0 else 200.0,
+        }
+
+    points = [
+        point(0, "aos", 3.0, 0.0, "QPSK 1/2"),
+        point(240, "rain_start", 0.5, 2.5, "QPSK 1/4"),
+        point(300, "outage_start", -1.25, 4.25, "QPSK 1/4"),
+        point(360, "outage_end", 0.5, 2.5, "QPSK 1/4"),
+        point(540, "los", 3.0, 0.0, "QPSK 1/2"),
+    ]
+    return {
+        "aos": aos,
+        "los": at(600),
+        "peak_at": at(300),
+        "duration_s": 600,
+        "usable_s": 540,
+        "conditions": "rain",
+        "limit": "weather",
+        "worst": {"at": at(300), "margin_db": -1.25, "cause": "rain"},
+        "points": points,
+        "slices": [{"from": at(300), "to": at(360), "cause": "rain", "min_margin_db": -1.25}],
+        "at": {
+            k: {key: v for key, v in p.items() if key != "kind"}
+            for k, p in zip(("aos", "peak", "los"), (points[0], points[2], points[-1]))
+        },
         **fields,
     }
 

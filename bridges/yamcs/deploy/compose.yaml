@@ -14,6 +14,7 @@ services:
       CONSTELLATION_API_KEY: ${CONSTELLATION_API_KEY:?a Constellation API key with predictions:read}
       YAMCS_URL: ${YAMCS_URL:?where the bridge reaches your Yamcs, e.g. http://yamcs:8090}
       YAMCS_INSTANCE: ${YAMCS_INSTANCE:?the Yamcs instance to write into, e.g. simulator}
+      PASS_PROFILE: ${PASS_PROFILE:-0}
     # Its feed cursor and what it announced as approved: a recreated container resumes where the
     # last one stopped and never announces an action twice.
     volumes:

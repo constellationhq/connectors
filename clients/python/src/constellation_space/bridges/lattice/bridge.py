@@ -133,6 +133,9 @@ ALERTS_SHOWN = 2
 PUBLISH_STATIONS = os.environ.get("PUBLISH_STATIONS", "false").lower() == "true"
 PUBLISH_SATELLITES = os.environ.get("PUBLISH_SATELLITES", "false").lower() == "true"
 PUBLISH_COVERAGE = os.environ.get("PUBLISH_COVERAGE", "false").lower() == "true"
+# A pass's status row and entity also say its profile (usable seconds, conditions, limit, worst
+# margin) as the API sent it.
+PASS_PROFILE = os.environ.get("PASS_PROFILE", "false").lower() == "true"
 # Every forecast shape on the map is drawn in this one colour, so none passes for a real track.
 FORECAST_COLOR = {"red": 155, "green": 93, "blue": 229, "alpha": 1}
 # Days of capacity an antenna lists.
@@ -849,6 +852,29 @@ def _row(row_id: str, name: str, message: str, now: datetime) -> dict[str, Any]:
     }
 
 
+def profile_text(p: dict[str, Any]) -> str:
+    """A pass's profile in words, its values as the API sent them; empty for a pass without one,
+    or with PASS_PROFILE off."""
+    v = results.profile_summary(p) if PASS_PROFILE else None
+    if v is None:
+        return ""
+    said = []
+    if v["usable_s"] is not None:
+        length = f" of {v['duration_s']:.0f}" if v["duration_s"] is not None else ""
+        said.append(f"usable {v['usable_s']:.0f}{length} s")
+    if v["conditions"]:
+        said.append(f"conditions {v['conditions']}")
+    if v["limit"]:
+        said.append(f"limited by {v['limit']}")
+    if v["worst_margin_db"] is not None:
+        said.append(
+            f"worst margin {v['worst_margin_db']:.1f} dB"
+            + (f" at {v['worst_at'][11:16]}Z" if v["worst_at"] else "")
+            + (f" ({v['worst_cause']})" if v["worst_cause"] else "")
+        )
+    return "; ".join(said)
+
+
 def pass_row(p: dict[str, Any], floor: float, now: datetime) -> dict[str, Any]:
     gb, e = gb_of(p), p["entity"]
     ok = gb >= floor
@@ -860,7 +886,9 @@ def pass_row(p: dict[str, Any], floor: float, now: datetime) -> dict[str, Any]:
         f"{gb:.1f} GB expected"
         + (f" {'clears' if ok else 'is below'} the {floor:.1f} GB floor" if floor else "")
         + (f"; max elevation {elevation:.0f}°" if elevation is not None else "")
-        + f"; LOS {p['until'][11:16]}Z; run {p.get('provenance', {}).get('run_id')}",
+        + f"; LOS {p['until'][11:16]}Z"
+        + (f"; {profile}" if (profile := profile_text(p)) else "")
+        + f"; run {p.get('provenance', {}).get('run_id')}",
         now,
     )
 
@@ -1005,7 +1033,8 @@ def pass_entity(
         "entityId": pass_entity_id(e["id"]),
         "description": f"Predicted pass: {e['satellite_id']} over "
         f"{e['antenna_id']} AOS {p['target_at'][11:16]}Z to LOS {p['until'][11:16]}Z."
-        + (f" Source: {results.source(p)}." if results.source(p) else ""),
+        + (f" Source: {results.source(p)}." if results.source(p) else "")
+        + (f" Profile: {profile}." if (profile := profile_text(p)) else ""),
         "isLive": live,
         "createdTime": iso(now),
         "expiryTime": iso(max(los, now) + timedelta(minutes=2)),

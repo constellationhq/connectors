@@ -702,6 +702,28 @@ def test_a_pass_is_a_line_along_its_ground_track_in_time_order(bridge):
     assert point["geoShape"]["point"]["position"]["latitudeDegrees"] == 52.0
 
 
+@pytest.mark.parametrize("on", [False, True])
+def test_a_pass_says_its_profile_as_the_api_sent_it_only_with_pass_profile_on(
+    bridge, monkeypatch, on
+):
+    module, lattice = bridge
+    assert module.PASS_PROFILE is False
+    monkeypatch.setattr(module, "PASS_PROFILE", on)
+    profiled = item(12.4, profile=api.pass_profile((NOW + timedelta(hours=1)).isoformat()))
+    forecast = module.Forecast()
+    module.deliver(entry([profiled]), forecast)
+    module.publish([STATION], forecast, {})
+    (row,) = served(module, lattice)["health"]["components"]
+    (kept,) = forecast.upcoming("ant-1", NOW)
+    description = module.pass_entity(kept, module.position(STATION), NOW)["description"]
+    worst = (NOW + timedelta(hours=1, seconds=300)).isoformat()[11:16]
+    said = f"usable 540 of 600 s; conditions rain; limited by weather; worst margin -1.2 dB at {worst}Z (rain)"
+    assert (said in row["messages"][0]["message"]) is on
+    assert (f"Profile: {said}." in description) is on
+    # A pass from before profiles reads as it always did.
+    assert module.profile_text(item(12.4)) == ""
+
+
 def test_max_elevation_is_found_by_source_whatever_node_wrote_it(bridge):
     module, lattice = bridge
     assert module.results.max_elevation(item(12.4)) == 40.0
