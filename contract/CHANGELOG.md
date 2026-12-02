@@ -6,6 +6,97 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 4.1.0
+
+- added `enum workflow-result.schema.json/properties/profile/properties/conditions/anyOf/0 "clear_sky"`
+- added `enum workflow-result.schema.json/properties/profile/properties/conditions/anyOf/0 "no_link"`
+- added `enum workflow-result.schema.json/properties/profile/properties/conditions/anyOf/0 "outage"`
+- added `enum workflow-result.schema.json/properties/profile/properties/conditions/anyOf/0 "rain"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "equipment"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "geometry"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "interference"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "none"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "weather"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "aos"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "los"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "modcod_change"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "outage_end"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "outage_start"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "peak"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "rain_end"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "rain_start"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "step"`
+- added `enum workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause/anyOf/0 "elevation"`
+- added `enum workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause/anyOf/0 "interference"`
+- added `enum workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause/anyOf/0 "none"`
+- added `enum workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause/anyOf/0 "rain"`
+- added `enum workflow-result.schema.json/properties/profile/properties/truncated/items/anyOf/0 "aos"`
+- added `enum workflow-result.schema.json/properties/profile/properties/truncated/items/anyOf/0 "los"`
+- added `enum workflow-result.schema.json/properties/profile/properties/worst/properties/cause/anyOf/0 "elevation"`
+- added `enum workflow-result.schema.json/properties/profile/properties/worst/properties/cause/anyOf/0 "interference"`
+- added `enum workflow-result.schema.json/properties/profile/properties/worst/properties/cause/anyOf/0 "none"`
+- added `enum workflow-result.schema.json/properties/profile/properties/worst/properties/cause/anyOf/0 "rain"`
+- added `field workflow-result.schema.json/properties/profile`
+- added `field workflow-result.schema.json/properties/profile/properties/aos`
+- added `field workflow-result.schema.json/properties/profile/properties/at`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/clear_sky_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/elevation_deg`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/modcod`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/rain_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/rate_mbps`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/sinr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/snr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/t`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/clear_sky_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/elevation_deg`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/modcod`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/rain_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/rate_mbps`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/sinr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/snr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/t`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/clear_sky_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/elevation_deg`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/modcod`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/rain_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/rate_mbps`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/sinr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/snr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/t`
+- added `field workflow-result.schema.json/properties/profile/properties/conditions`
+- added `field workflow-result.schema.json/properties/profile/properties/duration_s`
+- added `field workflow-result.schema.json/properties/profile/properties/limit`
+- added `field workflow-result.schema.json/properties/profile/properties/los`
+- added `field workflow-result.schema.json/properties/profile/properties/peak_at`
+- added `field workflow-result.schema.json/properties/profile/properties/points`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/clear_sky_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/elevation_deg`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/kind`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/modcod`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/rain_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/rate_mbps`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/sinr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/snr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/t`
+- added `field workflow-result.schema.json/properties/profile/properties/slices`
+- added `field workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause`
+- added `field workflow-result.schema.json/properties/profile/properties/slices/items/properties/from`
+- added `field workflow-result.schema.json/properties/profile/properties/slices/items/properties/min_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/slices/items/properties/to`
+- added `field workflow-result.schema.json/properties/profile/properties/truncated`
+- added `field workflow-result.schema.json/properties/profile/properties/usable_s`
+- added `field workflow-result.schema.json/properties/profile/properties/worst`
+- added `field workflow-result.schema.json/properties/profile/properties/worst/properties/at`
+- added `field workflow-result.schema.json/properties/profile/properties/worst/properties/cause`
+- added `field workflow-result.schema.json/properties/profile/properties/worst/properties/margin_db`
+
 ## 4.0.0
 
 - added `field mcp-tools.json/get_predictions/inputSchema/properties/altitude_m`
