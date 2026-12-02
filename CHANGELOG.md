@@ -28,6 +28,12 @@
   reports nothing. `constellation_space.results.sla_alerts()` reads them. `constellation
   conformance` adds one to the mock and checks it is never reported (23 checks).
 
+### For developers
+
+- `Item` types an optional `profile` (`PassProfile`): a priced pass's kept points (AOS,
+  peak, LOS, MODCOD switches, outage and rain edges), usable seconds, conditions, limit, worst
+  step and outage slices.
+
 ## v0.9.0 (2026-12-01)
 
 Built on contract 3.0.0, which has no demo fleet. The bridges show totals the way Constellation
