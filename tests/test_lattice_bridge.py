@@ -717,11 +717,35 @@ def test_a_pass_says_its_profile_as_the_api_sent_it_only_with_pass_profile_on(
     (kept,) = forecast.upcoming("ant-1", NOW)
     description = module.pass_entity(kept, module.position(STATION), NOW)["description"]
     worst = (NOW + timedelta(hours=1, seconds=300)).isoformat()[11:16]
-    said = f"usable 540 of 600 s; conditions rain; limited by weather; worst margin -1.2 dB at {worst}Z (rain)"
+    said = f"usable 540 of 600 s; conditions rain; limited by weather; worst margin -1.3 dB at {worst}Z (rain)"
     assert (said in row["messages"][0]["message"]) is on
     assert (f"Profile: {said}." in description) is on
     # A pass from before profiles reads as it always did.
     assert module.profile_text(item(12.4)) == ""
+
+
+def test_numbers_round_half_away_from_zero_and_enums_read_as_words_like_the_platform(
+    bridge, monkeypatch
+):
+    module, _ = bridge
+    assert [module.dp1(x) for x in (-1.25, 1.25, 0.05, 12, 2.675)] == [
+        "-1.3",
+        "1.3",
+        "0.1",
+        "12.0",
+        "2.7",
+    ]
+    monkeypatch.setattr(module, "PASS_PROFILE", True)
+    aos = (NOW + timedelta(hours=1)).isoformat()
+    profile = api.pass_profile(aos)
+    profile = {
+        **profile,
+        "conditions": "clear_sky",
+        "limit": "none",
+        "worst": {**profile["worst"], "cause": "none"},
+    }
+    said = module.profile_text(item(12.4, profile=profile))
+    assert "conditions clear sky" in said and "limited by" not in said and "none" not in said
 
 
 def test_max_elevation_is_found_by_source_whatever_node_wrote_it(bridge):

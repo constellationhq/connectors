@@ -17,6 +17,9 @@
   in place of an hourly line that added passes up, the antenna breakdowns read
   `totals.by_antenna` over the whole run, and the audit's stations read `totals.by_station`. A
   run with no totals served says so.
+- Lattice rounds every number as the platform does (half away from zero: a -1.25 dB margin
+  reads -1.3, not -1.2) and says a pass profile in words (`clear sky`, not `clear_sky`); a
+  limit or cause of `none` is left out rather than read as "limited by none".
 - Contract-minimum (SLA) alerts reach every mission control system. Constellation publishes each
   `minimum_at_risk` and `minimum_missed` alert as its own feed entry
   (`constellation.sla_alert/v1`); each bridge shows it once per alert key, keeps the keys it
