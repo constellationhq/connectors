@@ -21,6 +21,9 @@ export interface Result {
     satellite_id?: string;
     ground_station_id?: string;
     antenna_id?: string;
+    /** A pass's or link's satellite downlink radio (its network config id) and that radio's band. */
+    radio_id?: string;
+    band?: string;
     source?: string;
     /** A pass's ground track, when known. */
     track?: Record<string, unknown>[];
@@ -43,6 +46,11 @@ export interface Result {
   severity?: "info" | "warning" | "critical" | (string & {});
   /** A sentence for a person: the swap to make, or why there is none. */
   note?: string;
+  /**
+   * How a priced pass stands against the per-pass contract minimum, when one is set: met (even
+   * its p10 reaches it), under (even its p90 falls short) or at_risk (in between).
+   */
+  minimum?: { gb: number; status: "met" | "under" | "at_risk" | (string & {}) };
   /** Present on advice and approved items; a held item carries only action_status. */
   action?: ResultAction | null;
   /** Known values: pending, approved, rejected. Only approved may be acted on. */
