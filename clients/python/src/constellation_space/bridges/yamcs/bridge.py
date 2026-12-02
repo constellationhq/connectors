@@ -13,7 +13,9 @@ resources for its own connection (CONSUMER) and nothing else:
                 from the result, so a rerun updates it, and the bridge deletes its own items
                 (tagged constellation-bridge) that the workflow's newest run no longer carries,
                 only inside that run's window and never one that already started
-    parameters  the next pass and the next 24 h under /ConstellationForecast (bridges/yamcs/widget)
+    parameters  the next pass and the next 24 h under /ConstellationForecast (bridges/yamcs/widget);
+                with PASS_PROFILE=1, the next pass's profile too (next_pass_usable_s and the rest,
+                as the API sent them)
     alerts      each contract-minimum (SLA) alert, its own feed entry: one event (WARNING at
                 risk, CRITICAL missed, INFO once an at-risk one clears) and the minimum_*
                 parameters set to it, once per alert key (FIRED_FILE)
@@ -60,6 +62,7 @@ INSTANCE = os.environ.get("YAMCS_INSTANCE", "simulator")
 PROCESSOR = os.environ.get("YAMCS_PROCESSOR", "realtime")
 POLL_S = int(os.environ.get("POLL_SECONDS", "15"))
 CREATE_VIEWS = os.environ.get("CREATE_VIEWS", "1") != "0"
+PASS_PROFILE = os.environ.get("PASS_PROFILE", "0") == "1"
 # This bridge's connection: workflows name it as an output, and it shows by this name.
 CONSUMER = os.environ.get("CONSUMER", "yamcs-bridge")
 SPACE = "/ConstellationForecast"
@@ -741,6 +744,15 @@ def summary(
         }
         if isinstance(nxt.get("max_elevation_deg"), int | float):
             values["next_pass_max_elevation"] = float(nxt["max_elevation_deg"])
+        if PASS_PROFILE:
+            # A pass without a profile empties the texts, so none is left from an earlier pass;
+            # a number the API did not send is not set.
+            profile = results.profile_summary(upcoming[0]["item"]) or {}
+            for k in ("conditions", "limit", "worst_cause", "worst_at", "truncated"):
+                values[f"next_pass_{k}"] = profile.get(k) or ""
+            for k in ("usable_s", "duration_s", "worst_margin_db"):
+                if profile.get(k) is not None:
+                    values[f"next_pass_{k}"] = profile[k]
     return values
 
 

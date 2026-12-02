@@ -514,3 +514,19 @@ def test_each_alert_key_fires_once_and_is_forgotten_a_week_after_its_period(monk
     assert results.unfired([again], fired) == [again]
     monkeypatch.setattr(results, "now", lambda: datetime(2026, 11, 17, tzinfo=UTC))
     assert results.unfired([], fired) == [] and fired == {}
+
+
+def test_a_pass_profile_is_read_as_sent_and_a_missing_or_odd_field_is_none():
+    assert results.profile_summary({}) is None
+    assert results.profile_summary({"profile": api.pass_profile(truncated=["aos", "los"])}) == {
+        "usable_s": 540.0,
+        "duration_s": 600.0,
+        "conditions": "rain",
+        "limit": "weather",
+        "worst_margin_db": -1.25,
+        "worst_cause": "rain",
+        "worst_at": "2026-11-05T10:05:00+00:00",
+        "truncated": "aos, los",
+    }
+    odd = results.profile_summary({"profile": {"usable_s": True, "worst": "low", "limit": 3}})
+    assert odd is not None and set(odd.values()) == {None}

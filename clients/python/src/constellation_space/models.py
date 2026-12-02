@@ -93,6 +93,71 @@ class Action(_Action, _ActionFacets):
     pass
 
 
+class ProfilePoint(TypedDict):
+    """A pass's link at one priced step, its p50 values. snr_db is clear sky, rain_db all the
+    weather the link loses, margin_db the SINR above the lowest MODCOD (negative is an outage)."""
+
+    t: str
+    elevation_deg: float
+    snr_db: float
+    rain_db: float
+    sinr_db: float
+    margin_db: float
+    # margin_db on the clear-sky SNR, without weather or interference.
+    clear_sky_margin_db: float
+    modcod: str
+    rate_mbps: float
+
+
+class KeptPoint(ProfilePoint):
+    # aos, peak, los, modcod_change, outage_start, outage_end, rain_start, rain_end or step;
+    # read an unknown kind as step.
+    kind: str
+
+
+class PassProfileWorst(TypedDict):
+    at: str
+    margin_db: float
+    # rain, elevation, interference or none.
+    cause: str
+
+
+# Functional form: "from" is a Python keyword.
+PassProfileSlice = TypedDict(
+    "PassProfileSlice", {"from": str, "to": str, "cause": str, "min_margin_db": float}
+)
+
+
+class PassProfileAt(TypedDict):
+    aos: ProfilePoint
+    peak: ProfilePoint
+    los: ProfilePoint
+
+
+class _PassProfile(TypedDict):
+    aos: str
+    los: str
+    peak_at: str
+    duration_s: int
+    # Seconds the link closes (margin_db >= 0).
+    usable_s: int
+    # clear_sky, rain, outage or no_link.
+    conditions: str
+    # What caps the pass's GB most: geometry, weather, interference, equipment or none.
+    limit: str
+    worst: PassProfileWorst
+    # Each point holds until the next (the last until los).
+    points: list[KeptPoint]
+    # Where the margin is below 0 dB.
+    slices: list[PassProfileSlice]
+    at: PassProfileAt
+
+
+class PassProfile(_PassProfile, total=False):
+    # The run window cuts the pass at these ends (aos, los).
+    truncated: list[str]
+
+
 class _Item(TypedDict):
     entity: Entity
     target_at: str
@@ -113,6 +178,8 @@ class Item(_Item, total=False):
     # What the item's action comes to, as a sentence for a person.
     note: str
     action: Action
+    # A priced pass's profile: when and why it delivers.
+    profile: PassProfile
     action_status: str
     # The action's own id across runs, and the id of the decision on it (once decided): a
     # bridge acts once per decision_id.
