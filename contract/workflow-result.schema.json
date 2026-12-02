@@ -244,6 +244,210 @@
       "title": "Entity",
       "type": "object"
     },
+    "KeptPoint": {
+      "properties": {
+        "clear_sky_margin_db": {
+          "description": "margin_db on the clear-sky SNR, without weather or interference.",
+          "title": "Clear Sky Margin Db",
+          "type": "number"
+        },
+        "elevation_deg": {
+          "title": "Elevation Deg",
+          "type": "number"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "aos",
+                "peak",
+                "los",
+                "modcod_change",
+                "outage_start",
+                "outage_end",
+                "rain_start",
+                "rain_end",
+                "step"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Why the point is kept. A reader shows a kind it does not know as step.",
+          "title": "Kind"
+        },
+        "margin_db": {
+          "description": "SINR above the lowest MODCOD's threshold; negative is an outage.",
+          "title": "Margin Db",
+          "type": "number"
+        },
+        "modcod": {
+          "title": "Modcod",
+          "type": "string"
+        },
+        "rain_db": {
+          "description": "What the weather takes off: rain, gas, cloud and scintillation.",
+          "title": "Rain Db",
+          "type": "number"
+        },
+        "rate_mbps": {
+          "title": "Rate Mbps",
+          "type": "number"
+        },
+        "sinr_db": {
+          "description": "SNR less weather and interference.",
+          "title": "Sinr Db",
+          "type": "number"
+        },
+        "snr_db": {
+          "description": "Clear-sky (dry) SNR.",
+          "title": "Snr Db",
+          "type": "number"
+        },
+        "t": {
+          "format": "date-time",
+          "title": "T",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "elevation_deg",
+        "snr_db",
+        "rain_db",
+        "sinr_db",
+        "margin_db",
+        "clear_sky_margin_db",
+        "modcod",
+        "rate_mbps",
+        "kind"
+      ],
+      "title": "KeptPoint",
+      "type": "object"
+    },
+    "PassProfile": {
+      "description": "When and why a pass delivers. Each kept point holds until the next (the last until los), which gives back the pass's usable_s and its rate over whole steps (the item's capacity also drops the time before acquisition and while lock was lost): every MODCOD switch and 0 dB margin crossing is kept. Only a priced pass has one; a result from before it has none.",
+      "properties": {
+        "aos": {
+          "format": "date-time",
+          "title": "Aos",
+          "type": "string"
+        },
+        "at": {
+          "$ref": "#/$defs/ProfileAt"
+        },
+        "conditions": {
+          "anyOf": [
+            {
+              "enum": [
+                "clear_sky",
+                "rain",
+                "outage",
+                "no_link"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Conditions"
+        },
+        "duration_s": {
+          "title": "Duration S",
+          "type": "integer"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "enum": [
+                "geometry",
+                "weather",
+                "interference",
+                "equipment",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "What caps the pass's GB most: equipment when every step is at the radio's best MODCOD.",
+          "title": "Limit"
+        },
+        "los": {
+          "format": "date-time",
+          "title": "Los",
+          "type": "string"
+        },
+        "peak_at": {
+          "description": "The highest-elevation priced step.",
+          "format": "date-time",
+          "title": "Peak At",
+          "type": "string"
+        },
+        "points": {
+          "items": {
+            "$ref": "#/$defs/KeptPoint"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "slices": {
+          "description": "Where the margin is below 0 dB.",
+          "items": {
+            "$ref": "#/$defs/Slice"
+          },
+          "title": "Slices",
+          "type": "array"
+        },
+        "truncated": {
+          "description": "The run window cuts the pass at these ends: its aos or los is the window's edge, not the satellite's rise or set.",
+          "items": {
+            "anyOf": [
+              {
+                "enum": [
+                  "aos",
+                  "los"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "title": "Truncated",
+          "type": "array"
+        },
+        "usable_s": {
+          "description": "Seconds the link closes (margin_db >= 0), over whole steps: before acquisition and lock are taken out.",
+          "title": "Usable S",
+          "type": "integer"
+        },
+        "worst": {
+          "$ref": "#/$defs/Worst"
+        }
+      },
+      "required": [
+        "aos",
+        "los",
+        "peak_at",
+        "duration_s",
+        "usable_s",
+        "conditions",
+        "limit",
+        "worst",
+        "points",
+        "slices",
+        "at"
+      ],
+      "title": "PassProfile",
+      "type": "object"
+    },
     "Point": {
       "properties": {
         "t": {
@@ -260,6 +464,129 @@
         "value"
       ],
       "title": "Point",
+      "type": "object"
+    },
+    "ProfileAt": {
+      "properties": {
+        "aos": {
+          "$ref": "#/$defs/ProfilePoint"
+        },
+        "los": {
+          "$ref": "#/$defs/ProfilePoint"
+        },
+        "peak": {
+          "$ref": "#/$defs/ProfilePoint"
+        }
+      },
+      "required": [
+        "aos",
+        "peak",
+        "los"
+      ],
+      "title": "ProfileAt",
+      "type": "object"
+    },
+    "ProfilePoint": {
+      "description": "A pass's link at one priced step: its p50 values and the kernel's MODCOD pick.",
+      "properties": {
+        "clear_sky_margin_db": {
+          "description": "margin_db on the clear-sky SNR, without weather or interference.",
+          "title": "Clear Sky Margin Db",
+          "type": "number"
+        },
+        "elevation_deg": {
+          "title": "Elevation Deg",
+          "type": "number"
+        },
+        "margin_db": {
+          "description": "SINR above the lowest MODCOD's threshold; negative is an outage.",
+          "title": "Margin Db",
+          "type": "number"
+        },
+        "modcod": {
+          "title": "Modcod",
+          "type": "string"
+        },
+        "rain_db": {
+          "description": "What the weather takes off: rain, gas, cloud and scintillation.",
+          "title": "Rain Db",
+          "type": "number"
+        },
+        "rate_mbps": {
+          "title": "Rate Mbps",
+          "type": "number"
+        },
+        "sinr_db": {
+          "description": "SNR less weather and interference.",
+          "title": "Sinr Db",
+          "type": "number"
+        },
+        "snr_db": {
+          "description": "Clear-sky (dry) SNR.",
+          "title": "Snr Db",
+          "type": "number"
+        },
+        "t": {
+          "format": "date-time",
+          "title": "T",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "elevation_deg",
+        "snr_db",
+        "rain_db",
+        "sinr_db",
+        "margin_db",
+        "clear_sky_margin_db",
+        "modcod",
+        "rate_mbps"
+      ],
+      "title": "ProfilePoint",
+      "type": "object"
+    },
+    "Slice": {
+      "properties": {
+        "cause": {
+          "anyOf": [
+            {
+              "enum": [
+                "rain",
+                "elevation",
+                "interference",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Cause"
+        },
+        "from": {
+          "format": "date-time",
+          "title": "From",
+          "type": "string"
+        },
+        "min_margin_db": {
+          "title": "Min Margin Db",
+          "type": "number"
+        },
+        "to": {
+          "format": "date-time",
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "cause",
+        "min_margin_db"
+      ],
+      "title": "Slice",
       "type": "object"
     },
     "Value": {
@@ -303,6 +630,43 @@
         }
       },
       "title": "Value",
+      "type": "object"
+    },
+    "Worst": {
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "cause": {
+          "anyOf": [
+            {
+              "enum": [
+                "rain",
+                "elevation",
+                "interference",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Cause"
+        },
+        "margin_db": {
+          "title": "Margin Db",
+          "type": "number"
+        }
+      },
+      "required": [
+        "at",
+        "margin_db",
+        "cause"
+      ],
+      "title": "Worst",
       "type": "object"
     }
   },
@@ -351,7 +715,7 @@
     },
     "explain": {
       "additionalProperties": true,
-      "description": "The ledger: each node's value, unit and source behind the result.",
+      "description": "The ledger: each node's value, unit and source behind the result, and its basis over a pass's steps where it has one: peak (at the highest-elevation step), max, min, mean or total.",
       "title": "Explain",
       "type": "object"
     },
@@ -364,6 +728,10 @@
       "description": "What the item's action comes to, as a sentence for a person: the swap advised (add a backup pass or move to it, and why), or why there is none to act on (no backup pass, waiting for approval, rejected, shown for review).",
       "title": "Note",
       "type": "string"
+    },
+    "profile": {
+      "$ref": "#/$defs/PassProfile",
+      "description": "A priced pass's profile: when and why it delivers, as kept points."
     },
     "quantity": {
       "description": "What a lane result's value measures, such as snr_db or rx_power_dbm.",

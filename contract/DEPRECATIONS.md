@@ -58,6 +58,12 @@ An item is named as the check names it:
 | `field mcp-tools.json/send_telemetry_v2/inputSchema/properties/records/items/properties/satellite_id` | 2.0.0 | the same in MCP tool `send_telemetry` |
 | `field mcp-tools.json/send_telemetry_v2/inputSchema/properties/records/items/properties/time` | 2.0.0 | the same in MCP tool `send_telemetry` |
 | `field workflow-result.schema.json/properties/action/properties/gain_gb_p10` | 3.0.0 | `gain_gb`, the swap's gain over doing nothing at the p50; until then `gain_gb_p10` is that gain at the p10 |
+| `field mcp-tools.json/get_predictions/inputSchema/properties/link_ids` | 4.0.0 | `at` with `satellite_id`, `ground_station_id`, or `ground_antenna_id` on MCP tool `get_predictions` |
+| `field mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes` | 4.0.0 | `at` with `satellite_id`, `ground_station_id`, or `ground_antenna_id` on MCP tool `get_predictions` |
+| `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 1` | 4.0.0 | `at` with `satellite_id`, `ground_station_id`, or `ground_antenna_id` on MCP tool `get_predictions` |
+| `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 3` | 4.0.0 | `at` with `satellite_id`, `ground_station_id`, or `ground_antenna_id` on MCP tool `get_predictions` |
+| `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 5` | 4.0.0 | `at` with `satellite_id`, `ground_station_id`, or `ground_antenna_id` on MCP tool `get_predictions` |
+| `field mcp-tools.json/get_predictions/inputSchema/properties/as_of_utc` | 4.0.0 | nothing: historical as-of reads are not supported on MCP tool `get_predictions` |
 
 The check sees tool inputs, not responses, so this change is noted here: MCP tool `get_topology` now returns GET /topology's `{config, state, declined}` object where it returned /v2/topology's bare list.
 | `endpoint DELETE /topology/demo-fleet` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |

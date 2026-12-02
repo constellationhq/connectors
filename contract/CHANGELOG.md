@@ -6,6 +6,225 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 4.1.0
+
+- added `enum workflow-result.schema.json/properties/profile/properties/conditions/anyOf/0 "clear_sky"`
+- added `enum workflow-result.schema.json/properties/profile/properties/conditions/anyOf/0 "no_link"`
+- added `enum workflow-result.schema.json/properties/profile/properties/conditions/anyOf/0 "outage"`
+- added `enum workflow-result.schema.json/properties/profile/properties/conditions/anyOf/0 "rain"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "equipment"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "geometry"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "interference"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "none"`
+- added `enum workflow-result.schema.json/properties/profile/properties/limit/anyOf/0 "weather"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "aos"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "los"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "modcod_change"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "outage_end"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "outage_start"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "peak"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "rain_end"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "rain_start"`
+- added `enum workflow-result.schema.json/properties/profile/properties/points/items/properties/kind/anyOf/0 "step"`
+- added `enum workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause/anyOf/0 "elevation"`
+- added `enum workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause/anyOf/0 "interference"`
+- added `enum workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause/anyOf/0 "none"`
+- added `enum workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause/anyOf/0 "rain"`
+- added `enum workflow-result.schema.json/properties/profile/properties/truncated/items/anyOf/0 "aos"`
+- added `enum workflow-result.schema.json/properties/profile/properties/truncated/items/anyOf/0 "los"`
+- added `enum workflow-result.schema.json/properties/profile/properties/worst/properties/cause/anyOf/0 "elevation"`
+- added `enum workflow-result.schema.json/properties/profile/properties/worst/properties/cause/anyOf/0 "interference"`
+- added `enum workflow-result.schema.json/properties/profile/properties/worst/properties/cause/anyOf/0 "none"`
+- added `enum workflow-result.schema.json/properties/profile/properties/worst/properties/cause/anyOf/0 "rain"`
+- added `field workflow-result.schema.json/properties/profile`
+- added `field workflow-result.schema.json/properties/profile/properties/aos`
+- added `field workflow-result.schema.json/properties/profile/properties/at`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/clear_sky_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/elevation_deg`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/modcod`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/rain_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/rate_mbps`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/sinr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/snr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/aos/properties/t`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/clear_sky_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/elevation_deg`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/modcod`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/rain_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/rate_mbps`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/sinr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/snr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/los/properties/t`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/clear_sky_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/elevation_deg`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/modcod`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/rain_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/rate_mbps`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/sinr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/snr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/at/properties/peak/properties/t`
+- added `field workflow-result.schema.json/properties/profile/properties/conditions`
+- added `field workflow-result.schema.json/properties/profile/properties/duration_s`
+- added `field workflow-result.schema.json/properties/profile/properties/limit`
+- added `field workflow-result.schema.json/properties/profile/properties/los`
+- added `field workflow-result.schema.json/properties/profile/properties/peak_at`
+- added `field workflow-result.schema.json/properties/profile/properties/points`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/clear_sky_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/elevation_deg`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/kind`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/modcod`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/rain_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/rate_mbps`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/sinr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/snr_db`
+- added `field workflow-result.schema.json/properties/profile/properties/points/items/properties/t`
+- added `field workflow-result.schema.json/properties/profile/properties/slices`
+- added `field workflow-result.schema.json/properties/profile/properties/slices/items/properties/cause`
+- added `field workflow-result.schema.json/properties/profile/properties/slices/items/properties/from`
+- added `field workflow-result.schema.json/properties/profile/properties/slices/items/properties/min_margin_db`
+- added `field workflow-result.schema.json/properties/profile/properties/slices/items/properties/to`
+- added `field workflow-result.schema.json/properties/profile/properties/truncated`
+- added `field workflow-result.schema.json/properties/profile/properties/usable_s`
+- added `field workflow-result.schema.json/properties/profile/properties/worst`
+- added `field workflow-result.schema.json/properties/profile/properties/worst/properties/at`
+- added `field workflow-result.schema.json/properties/profile/properties/worst/properties/cause`
+- added `field workflow-result.schema.json/properties/profile/properties/worst/properties/margin_db`
+
+## 4.0.0
+
+- added `field mcp-tools.json/get_predictions/inputSchema/properties/altitude_m`
+- added `field mcp-tools.json/get_predictions/inputSchema/properties/latitude_deg`
+- added `field mcp-tools.json/get_predictions/inputSchema/properties/longitude_deg`
+- removed `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 1`
+- removed `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 3`
+- removed `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 5`
+- removed `field mcp-tools.json/get_predictions/inputSchema/properties/as_of_utc`
+- removed `field mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes`
+- removed `field mcp-tools.json/get_predictions/inputSchema/properties/link_ids`
+-    "description": "Forecasts from Constellation's models. For snr (the default family), ask by instant: pass at (a future UTC instant) with a satellite_id, a ground_station_id or ground_antenna_id, or both sides. Each link up then comes back with snr_db_p50 in dB (optical links, 3000 GHz or more: rx_power_dbm_p50 in dBm, clear sky); a link not up is listed in entity_errors (no_visible_pass), so pick a time in a pass. link_ids is the other snr form, for links sending telemetry now: ground antenna ids (see get_topology), forecast a few minutes past their latest telemetry; one with no telemetry in the last minute answers no_telemetry. Up to 100 ids per call, at most 25 without a stored forecast computed in one call. Ids not answered are in entity_errors with a code and a message saying what to do: rate_limited (held by a cooldown or a cap), timeout (the model did not answer in time) or prediction_unavailable (a serving failure). When none succeed for those reasons the call answers HTTP 429, 504 or 503 with Retry-After. Retry only the failed ids, after a short pause, not in a loop. weather-attenuation takes at and a ground_station_id, a satellite_id or both: the slant-path attenuation in dB of each link in view on a common band. rfi takes at, a ground_station_id, one ground_antenna_id and a satellite_id: rfi_penalty_db and p_interference. ssa takes at (within 7 days of now) and a satellite_id, optionally a ground_station_id: its contacts in progress, with p_track, the chance the antenna holds it through the pass. demand takes target_at, a satellite_id and optionally a ground_station_id: p_free, the share of the pass's antenna time it can expect under contention. Only snr takes link_ids. Requires the predictions:read scope.",
+-            "link_ids"
+-          ]
+-        },
+-        {
+-          "required": [
+-        "as_of_utc": {
+-          "description": "Return the prediction that existed at this past instant.",
+-        "at": {
+-          "description": "The UTC instant to forecast at: required for weather-attenuation, rfi and snr by instant, which need it later than now, and for ssa, which takes it within 7 days of now, past or future. Not taken by demand, which takes target_at.",
+-          "format": "date-time",
+-          "type": "string"
+-        },
+-          "description": "Ground antenna ids from the network config: for snr with at (not with ground_station_id), and exactly one for rfi.",
+-          "description": "A ground station id from the network config: required for rfi, optional for weather-attenuation, ssa, demand and snr with at.",
+-          "type": "string"
+-        },
+-        "horizon_minutes": {
+-          "description": "snr with link_ids: the forecast horizon, 1, 3 or 5 minutes. Omit to let the model choose.",
+-          "enum": [
+-            1,
+-            3,
+-            5
+-          ],
+-          "type": "integer"
+-        },
+-        "link_ids": {
+-          "description": "snr from live telemetry: ground antenna ids sending telemetry now. Not taken by the other families.",
+-          "items": {
+-            "type": "string"
+-          },
+-          "maxItems": 100,
+-          "minItems": 1,
+-          "type": "array"
+-          "description": "snr (default) for link SNR, weather-attenuation for a link's attenuation at one instant, rfi for a link's interference at one instant, ssa for a satellite's contacts in progress at one instant, or demand for a satellite's pass and its share of antenna time.",
+-          "description": "A satellite id from the network config: required for rfi, ssa and demand, optional for weather-attenuation and snr with at.",
+
+## 3.4.0
+
+- added `enum sla-alert.schema.json/properties/kind/anyOf/0 "minimum_at_risk"`
+- added `enum sla-alert.schema.json/properties/kind/anyOf/0 "minimum_missed"`
+- added `enum sla-alert.schema.json/properties/measure/anyOf/0 "contacts"`
+- added `enum sla-alert.schema.json/properties/measure/anyOf/0 "gb_delivered"`
+- added `enum sla-alert.schema.json/properties/measure/anyOf/0 "minutes"`
+- added `enum sla-alert.schema.json/properties/period/properties/kind "day"`
+- added `enum sla-alert.schema.json/properties/period/properties/kind "month"`
+- added `enum sla-alert.schema.json/properties/period/properties/kind "week"`
+- added `enum sla-alert.schema.json/properties/scope/properties/band/anyOf/0 "Ka"`
+- added `enum sla-alert.schema.json/properties/scope/properties/band/anyOf/0 "S"`
+- added `enum sla-alert.schema.json/properties/scope/properties/band/anyOf/0 "X"`
+- added `enum sla-alert.schema.json/properties/severity/anyOf/0 "critical"`
+- added `enum sla-alert.schema.json/properties/severity/anyOf/0 "info"`
+- added `enum sla-alert.schema.json/properties/severity/anyOf/0 "warning"`
+- added `field sla-alert.schema.json/properties/cleared`
+- added `field sla-alert.schema.json/properties/complete`
+- added `field sla-alert.schema.json/properties/coverage`
+- added `field sla-alert.schema.json/properties/deadline`
+- added `field sla-alert.schema.json/properties/delivered`
+- added `field sla-alert.schema.json/properties/evidence_pass_ids`
+- added `field sla-alert.schema.json/properties/forecast`
+- added `field sla-alert.schema.json/properties/key`
+- added `field sla-alert.schema.json/properties/kind`
+- added `field sla-alert.schema.json/properties/measure`
+- added `field sla-alert.schema.json/properties/minimum_id`
+- added `field sla-alert.schema.json/properties/period`
+- added `field sla-alert.schema.json/properties/period/properties/end`
+- added `field sla-alert.schema.json/properties/period/properties/kind`
+- added `field sla-alert.schema.json/properties/period/properties/start`
+- added `field sla-alert.schema.json/properties/raised_at`
+- added `field sla-alert.schema.json/properties/run_id`
+- added `field sla-alert.schema.json/properties/schema`
+- added `field sla-alert.schema.json/properties/scope`
+- added `field sla-alert.schema.json/properties/scope/properties/band`
+- added `field sla-alert.schema.json/properties/scope/properties/satellite_id`
+- added `field sla-alert.schema.json/properties/scope/properties/satellite_name`
+- added `field sla-alert.schema.json/properties/severity`
+- added `field sla-alert.schema.json/properties/shortfall`
+- added `field sla-alert.schema.json/properties/subject`
+- added `field sla-alert.schema.json/properties/target`
+- added `field sla-alert.schema.json/properties/text`
+- added `field sla-alert.schema.json/properties/title`
+- added `field sla-alert.schema.json/properties/unit`
+- added `file sla-alert.schema.json`
+
+## 3.3.0
+
+- added `endpoint DELETE /predictions/contract-minimums/{minimum_id}`
+- added `endpoint GET /predictions/contract-minimums`
+- added `endpoint POST /predictions/contract-minimums`
+- added `endpoint PUT /predictions/contract-minimums/{minimum_id}`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/band/anyOf/0 "Ka"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/band/anyOf/0 "S"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/band/anyOf/0 "X"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/measure "contacts"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/measure "gb_delivered"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/measure "minutes"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/period "day"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/period "month"`
+- added `enum openapi.json/components/schemas/MinimumBody/properties/period "week"`
+- added `field openapi.json/components/schemas/MinimumBody/properties/band`
+- added `field openapi.json/components/schemas/MinimumBody/properties/measure`
+- added `field openapi.json/components/schemas/MinimumBody/properties/period`
+- added `field openapi.json/components/schemas/MinimumBody/properties/satellite_id`
+- added `field openapi.json/components/schemas/MinimumBody/properties/target`
+
+## 3.2.0
+
+- added `enum openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/mount_type "phased_array"`
+- added `enum openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/tracking_mode "autotrack"`
+- added `enum openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/tracking_mode "electronic_track"`
+- added `enum openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/tracking_mode "program_track"`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/boresight_elevation_deg`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/keyhole_elevation_deg`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/tracking_mode`
+-                                "description": "The antenna's axes: az_el, x_y, or az_el_xel for azimuth, elevation and cross-elevation.",
+-                                  "az_el_xel"
+
 ## 3.1.0
 
 - added `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 1`
