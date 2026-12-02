@@ -6,6 +6,54 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 4.0.0
+
+- added `field mcp-tools.json/get_predictions/inputSchema/properties/altitude_m`
+- added `field mcp-tools.json/get_predictions/inputSchema/properties/latitude_deg`
+- added `field mcp-tools.json/get_predictions/inputSchema/properties/longitude_deg`
+- removed `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 1`
+- removed `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 3`
+- removed `enum mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes 5`
+- removed `field mcp-tools.json/get_predictions/inputSchema/properties/as_of_utc`
+- removed `field mcp-tools.json/get_predictions/inputSchema/properties/horizon_minutes`
+- removed `field mcp-tools.json/get_predictions/inputSchema/properties/link_ids`
+-    "description": "Forecasts from Constellation's models. For snr (the default family), ask by instant: pass at (a future UTC instant) with a satellite_id, a ground_station_id or ground_antenna_id, or both sides. Each link up then comes back with snr_db_p50 in dB (optical links, 3000 GHz or more: rx_power_dbm_p50 in dBm, clear sky); a link not up is listed in entity_errors (no_visible_pass), so pick a time in a pass. link_ids is the other snr form, for links sending telemetry now: ground antenna ids (see get_topology), forecast a few minutes past their latest telemetry; one with no telemetry in the last minute answers no_telemetry. Up to 100 ids per call, at most 25 without a stored forecast computed in one call. Ids not answered are in entity_errors with a code and a message saying what to do: rate_limited (held by a cooldown or a cap), timeout (the model did not answer in time) or prediction_unavailable (a serving failure). When none succeed for those reasons the call answers HTTP 429, 504 or 503 with Retry-After. Retry only the failed ids, after a short pause, not in a loop. weather-attenuation takes at and a ground_station_id, a satellite_id or both: the slant-path attenuation in dB of each link in view on a common band. rfi takes at, a ground_station_id, one ground_antenna_id and a satellite_id: rfi_penalty_db and p_interference. ssa takes at (within 7 days of now) and a satellite_id, optionally a ground_station_id: its contacts in progress, with p_track, the chance the antenna holds it through the pass. demand takes target_at, a satellite_id and optionally a ground_station_id: p_free, the share of the pass's antenna time it can expect under contention. Only snr takes link_ids. Requires the predictions:read scope.",
+-            "link_ids"
+-          ]
+-        },
+-        {
+-          "required": [
+-        "as_of_utc": {
+-          "description": "Return the prediction that existed at this past instant.",
+-        "at": {
+-          "description": "The UTC instant to forecast at: required for weather-attenuation, rfi and snr by instant, which need it later than now, and for ssa, which takes it within 7 days of now, past or future. Not taken by demand, which takes target_at.",
+-          "format": "date-time",
+-          "type": "string"
+-        },
+-          "description": "Ground antenna ids from the network config: for snr with at (not with ground_station_id), and exactly one for rfi.",
+-          "description": "A ground station id from the network config: required for rfi, optional for weather-attenuation, ssa, demand and snr with at.",
+-          "type": "string"
+-        },
+-        "horizon_minutes": {
+-          "description": "snr with link_ids: the forecast horizon, 1, 3 or 5 minutes. Omit to let the model choose.",
+-          "enum": [
+-            1,
+-            3,
+-            5
+-          ],
+-          "type": "integer"
+-        },
+-        "link_ids": {
+-          "description": "snr from live telemetry: ground antenna ids sending telemetry now. Not taken by the other families.",
+-          "items": {
+-            "type": "string"
+-          },
+-          "maxItems": 100,
+-          "minItems": 1,
+-          "type": "array"
+-          "description": "snr (default) for link SNR, weather-attenuation for a link's attenuation at one instant, rfi for a link's interference at one instant, ssa for a satellite's contacts in progress at one instant, or demand for a satellite's pass and its share of antenna time.",
+-          "description": "A satellite id from the network config: required for rfi, ssa and demand, optional for weather-attenuation and snr with at.",
+
 ## 3.4.0
 
 - added `enum sla-alert.schema.json/properties/kind/anyOf/0 "minimum_at_risk"`
