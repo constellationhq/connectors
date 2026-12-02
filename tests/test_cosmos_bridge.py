@@ -400,14 +400,24 @@ def capacity_day(antenna: str, day: datetime, p50: float, passes: int = 3) -> di
     }
 
 
-def test_a_capacity_run_with_only_p50_does_not_crash_and_shows_no_p10(bridge):
+# A capacity run's totals as the API serves them: one radio heard by both antennas counts once,
+# so they are less than the antenna-days added up (52.5 GB, 4 passes, 30 min).
+CAPACITY_TOTALS = {"overall": {"passes": 4, "counted_passes": 3, "gb": 41.25, "minutes": 22.5}}
+
+
+def test_capacity_reads_the_runs_totals_never_a_sum_of_its_antennas(bridge):
+    """With no totals served it shows the antennas and the tightest, and 0 for the run, never
+    a sum of the antenna-days."""
     module, _ = bridge
     days = [capacity_day("ant-1", TODAY, 40.0), capacity_day("ant-2", TODAY, 12.5)]
     for day in days:
         del day["value"]["p10"], day["value"]["p90"]
-    capacity = module.capacity_packet(days, NOW)
-    assert capacity["GB_P50"] == 52.5 and capacity["GB_P10"] == 0.0
-    assert capacity["TIGHTEST_ANTENNA"] == "ant-2"
+    capacity = module.capacity_packet(days, NOW, CAPACITY_TOTALS)
+    assert (capacity["PASSES"], capacity["SELLABLE_MIN"], capacity["GB_P50"]) == (3, 22.5, 41.25)
+    assert capacity["GB_P10"] == 0.0 and capacity["TIGHTEST_ANTENNA"] == "ant-2"
+    unserved = module.capacity_packet(days, NOW)
+    assert (unserved["PASSES"], unserved["SELLABLE_MIN"], unserved["GB_P50"]) == (0, 0.0, 0.0)
+    assert unserved["ANTENNAS"] == 2 and unserved["TIGHTEST_GB_P50"] == 12.5
 
 
 def plan(start_h: float, *steps: tuple[str, float]) -> dict:
@@ -435,14 +445,14 @@ def test_capacity_and_modcod_packets_say_what_operators_need(bridge):
         plan(2, ("16APSK 3/4", 10.9), ("8PSK 2/3", 6.1), ("QPSK 1/2", 0.4)),
         plan(-3, ("QPSK 1/2", 1.0)),
     ]
-    capacity = module.capacity_packet(days, NOW)
+    capacity = module.capacity_packet(days, NOW, CAPACITY_TOTALS)
     assert capacity == {
         "DAY": TODAY.date().isoformat(),
         "ANTENNAS": 2,
-        "PASSES": 4,
-        "SELLABLE_MIN": 30.0,
-        "GB_P10": 42.0,
-        "GB_P50": 52.5,
+        "PASSES": 3,
+        "SELLABLE_MIN": 22.5,
+        "GB_P10": 0.0,
+        "GB_P50": 41.25,
         "TIGHTEST_ANTENNA": "ant-2",
         "TIGHTEST_GB_P50": 12.5,
         "PARTIAL_DAY": "NO",
@@ -490,12 +500,14 @@ def test_each_kind_of_run_replaces_only_its_own_packets_and_an_empty_one_clears_
     forecast = module.Forecast()
     forecast.take(_resource("pass-yield"), [item(2, 10)], {"next_24h": DAY})
     forecast.take(_resource("rain-fade-swap"), [swap(3, 10, 60)])
-    forecast.take(_resource("antenna-capacity"), [capacity_day("ant-1", TODAY, 40.0)])
+    forecast.take(
+        _resource("antenna-capacity"), [capacity_day("ant-1", TODAY, 40.0)], CAPACITY_TOTALS
+    )
     forecast.take(_resource("modcod-plan"), [plan(2, ("QPSK 1/2", 1.2), ("8PSK 2/3", 7.9))])
     forecast.publish(NOW)
     sent = dict(injected)
     assert sent["NEXT_24H"]["PASSES"] == 3 and sent["SWAP"]["OPEN"] == 1
-    assert sent["CAPACITY"]["GB_P50"] == 40.0 and sent["MODCOD"]["CHANGES"] == 1
+    assert sent["CAPACITY"]["GB_P50"] == 41.25 and sent["MODCOD"]["CHANGES"] == 1
     # A later swap run that advises nothing takes the swap down and leaves the rest.
     injected.clear()
     forecast.take(_resource("rain-fade-swap"), [])

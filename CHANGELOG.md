@@ -8,6 +8,10 @@
   `expected_gb_next_24h_p50`, the Forecast page's tiles) read Constellation's own day total
   (`totals.next_24h.overall`), not its satellites added up, so they match the platform to the
   last digit.
+- COSMOS `CAPACITY`: `PASSES`, `SELLABLE_MIN` and `GB_P50` are the capacity run's totals as
+  Constellation serves them (`totals.overall`, over the run's window, a day by default), not
+  its antenna-days added up, which counted a satellite heard by two antennas twice. 0 when a
+  run serves no totals. `GB_P10` reads 0, as Constellation totals no p10.
 - Contract-minimum (SLA) alerts reach every mission control system. Constellation publishes each
   `minimum_at_risk` and `minimum_missed` alert as its own feed entry
   (`constellation.sla_alert/v1`); each bridge shows it once per alert key, keeps the keys it
