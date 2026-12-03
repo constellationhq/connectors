@@ -1696,7 +1696,7 @@
   },
   "info": {
     "title": "ConstellationOS",
-    "version": "4.2.0"
+    "version": "5.0.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2062,43 +2062,6 @@
               "default": "snr",
               "title": "Model Family",
               "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "link_ids",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Link Ids"
-            }
-          },
-          {
-            "description": "snr with link_ids: the forecast horizon, 1, 3 or 5 minutes; any other is 400 invalid_query_parameter. Omit to let the model choose.",
-            "in": "query",
-            "name": "horizon_minutes",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "snr with link_ids: the forecast horizon, 1, 3 or 5 minutes; any other is 400 invalid_query_parameter. Omit to let the model choose.",
-              "title": "Horizon Minutes"
             }
           },
           {
@@ -2483,6 +2446,44 @@
               "description": "demand only: the future UTC instant of the pass to price.",
               "title": "Target At"
             }
+          },
+          {
+            "description": "With workflow, and window_to: the newest finished run read over [window_from, window_to) without starting one. items are the run's whose [target_at, until) overlaps it; totals are counted again over only the passes that overlap it, by the run's own rules (one radio once, ground stations by overflight), each pass whole and a stream's GB cut to the overlap in proportion to time; next_24h runs from the later of the covered start and when the run was made. window gives from, to and the part the run covers (covered_from, covered_to; null when it covers none, with empty items and zero totals). satellite_id, antenna_id and station_id narrow items as without a window. An audit run is 422 window_read_not_for_audit.",
+            "in": "query",
+            "name": "window_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "With workflow, and window_to: the newest finished run read over [window_from, window_to) without starting one. items are the run's whose [target_at, until) overlaps it; totals are counted again over only the passes that overlap it, by the run's own rules (one radio once, ground stations by overflight), each pass whole and a stream's GB cut to the overlap in proportion to time; next_24h runs from the later of the covered start and when the run was made. window gives from, to and the part the run covers (covered_from, covered_to; null when it covers none, with empty items and zero totals). satellite_id, antenna_id and station_id narrow items as without a window. An audit run is 422 window_read_not_for_audit.",
+              "title": "Window From"
+            }
+          },
+          {
+            "description": "With workflow and window_from: where the window ends.",
+            "in": "query",
+            "name": "window_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "With workflow and window_from: where the window ends.",
+              "title": "Window To"
+            }
           }
         ],
         "responses": {
@@ -2514,16 +2515,16 @@
                 }
               }
             },
-            "description": "A query parameter is invalid, or with workflow a read names from, to or at (a_read_starts_no_run, its detail saying to POST /predictions instead)."
+            "description": "A query parameter is invalid, or with workflow a read names from, to or at (a_read_starts_no_run, its detail saying to POST /predictions instead), names one of window_from and window_to without the other or a window that does not end after it starts (invalid_window), or a window over an audit run (window_read_not_for_audit)."
           },
           "429": {
-            "description": "All requested entities were throttled by miss-fill or per-request caps (rate_limited); retry after Retry-After seconds. Never counted as usage."
+            "description": "All requested entities were throttled by per-request or lane caps (rate_limited); retry after Retry-After seconds. Never counted as usage."
           },
           "500": {
-            "description": "The durable prediction store returned an unexpected error."
+            "description": "An internal serving backend returned an unexpected error."
           },
           "503": {
-            "description": "The prediction store, serving worker, or account plan (plan_unavailable) is temporarily unavailable; retry after Retry-After seconds. Never counted as usage."
+            "description": "A serving worker or account plan (plan_unavailable) is temporarily unavailable; retry after Retry-After seconds. Never counted as usage."
           },
           "504": {
             "description": "All requested entities timed out waiting for the prediction worker (prediction_timeout); retry after Retry-After seconds. Never counted as usage."
@@ -4332,6 +4333,88 @@
           }
         },
         "summary": "Put Workflow"
+      }
+    },
+    "/predictions/workflows/{slug}/limits": {
+      "get": {
+        "description": "The window POST /predictions accepts for a run of the workflow (its latest version, or\n`version`) starting now on the latest network config, under `scenario_id`'s changes when\nnamed. `max_window_s` is the longest [from, to) from a `from` on the step grid (a multiple\nof `step_s` since the epoch) that is not refused for its size or its element sets: the steps\na run's own checks (_run_refusal, then elements_too_old) pass, so one step more is refused\nfor `max_window_reason`: max_times (window_too_long), link_steps (too_many_link_steps),\nmodel_lane_requests (too_many_model_lane_requests) or element_age\n(elements_too_old_for_window). element_age is a fixed instant (the element set's epoch plus\nMAX_ELEMENT_DISTANCE_DAYS), so a run starting later may cover less: read the limits again\njust before submitting. `earliest_from` and `latest_to` bound the window: an audit's\n`from` goes back to the account's oldest logged contact, never before the orbit history\nstarts; any other run's to window_out_of_range's lower bound. Plan limits stay refusals at\nrun.",
+        "operationId": "get_workflow_limits_predictions_workflows__slug__limits_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scenario_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scenario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get Workflow Limits Predictions Workflows  Slug  Limits Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "description": "The key lacks the scope, is a test key (live_key_required), or the plan does not include the feature (plan_required names the plan that does)."
+          },
+          "404": {
+            "description": "No such workflow, version or scenario for this account (unknown_workflow, unknown_scenario), or no network config (no_network_config)."
+          },
+          "409": {
+            "description": "A conflict: no finished run yet, a changed manifest, or a run that finished or is already delivering when asked to cancel."
+          },
+          "410": {
+            "description": "The run's stored data has expired (run_data_expired)."
+          },
+          "422": {
+            "description": "The scenario does not fit the network config, as a run says."
+          },
+          "429": {
+            "description": "Too many feed consumers for this account (too_many_consumers)."
+          }
+        },
+        "summary": "Get Workflow Limits"
       }
     },
     "/predictions/workflows/{slug}/validate": {
