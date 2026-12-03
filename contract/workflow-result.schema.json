@@ -370,7 +370,7 @@
       "title": "Minimum",
       "type": "object"
     },
-    "PassProfile": {
+    "PassTrace": {
       "description": "When and why a pass delivers. Each kept point holds until the next (the last until los), which gives back the pass's usable_s and its rate over whole steps (the item's capacity also drops the time before acquisition and while lock was lost): every MODCOD switch and 0 dB margin crossing is kept. Only a priced pass has one; a result from before it has none.",
       "properties": {
         "aos": {
@@ -379,7 +379,7 @@
           "type": "string"
         },
         "at": {
-          "$ref": "#/$defs/ProfileAt"
+          "$ref": "#/$defs/TraceAt"
         },
         "conditions": {
           "anyOf": [
@@ -493,7 +493,7 @@
         "slices",
         "at"
       ],
-      "title": "PassProfile",
+      "title": "PassTrace",
       "type": "object"
     },
     "Point": {
@@ -514,17 +514,60 @@
       "title": "Point",
       "type": "object"
     },
-    "ProfileAt": {
+    "Slice": {
+      "properties": {
+        "cause": {
+          "anyOf": [
+            {
+              "enum": [
+                "rain",
+                "elevation",
+                "interference",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Cause"
+        },
+        "from": {
+          "format": "date-time",
+          "title": "From",
+          "type": "string"
+        },
+        "min_margin_db": {
+          "title": "Min Margin Db",
+          "type": "number"
+        },
+        "to": {
+          "format": "date-time",
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "cause",
+        "min_margin_db"
+      ],
+      "title": "Slice",
+      "type": "object"
+    },
+    "TraceAt": {
       "properties": {
         "aos": {
-          "$ref": "#/$defs/ProfilePoint"
+          "$ref": "#/$defs/TracePoint"
         },
         "los": {
-          "$ref": "#/$defs/ProfilePoint",
+          "$ref": "#/$defs/TracePoint",
           "description": "At los: the last priced step's values, held to the LOS as each point holds until the next."
         },
         "peak": {
-          "$ref": "#/$defs/ProfilePoint",
+          "$ref": "#/$defs/TracePoint",
           "description": "At the true peak (the explain's max elevation and when it is), its link values straight between the priced steps around it and its MODCOD the kernel's pick there; the highest priced step when the pass has no refined peak."
         }
       },
@@ -533,10 +576,10 @@
         "peak",
         "los"
       ],
-      "title": "ProfileAt",
+      "title": "TraceAt",
       "type": "object"
     },
-    "ProfilePoint": {
+    "TracePoint": {
       "description": "A pass's link at one priced step: its p50 values and the kernel's MODCOD pick.",
       "properties": {
         "clear_sky_margin_db": {
@@ -593,50 +636,7 @@
         "modcod",
         "rate_mbps"
       ],
-      "title": "ProfilePoint",
-      "type": "object"
-    },
-    "Slice": {
-      "properties": {
-        "cause": {
-          "anyOf": [
-            {
-              "enum": [
-                "rain",
-                "elevation",
-                "interference",
-                "none"
-              ],
-              "type": "string"
-            },
-            {
-              "type": "string"
-            }
-          ],
-          "title": "Cause"
-        },
-        "from": {
-          "format": "date-time",
-          "title": "From",
-          "type": "string"
-        },
-        "min_margin_db": {
-          "title": "Min Margin Db",
-          "type": "number"
-        },
-        "to": {
-          "format": "date-time",
-          "title": "To",
-          "type": "string"
-        }
-      },
-      "required": [
-        "from",
-        "to",
-        "cause",
-        "min_margin_db"
-      ],
-      "title": "Slice",
+      "title": "TracePoint",
       "type": "object"
     },
     "Value": {
@@ -765,7 +765,7 @@
     },
     "explain": {
       "additionalProperties": true,
-      "description": "The ledger: each node's value, unit and source behind the result, and on a pass, every entry's basis over its steps: peak (at the highest-elevation step), max, min, mean or total. The snr entry is the clear-sky SNR, as the profile's snr_db; where an SNR model priced the pass, its own value (with its weather in it) is beside it as wet_value.",
+      "description": "The ledger: each node's value, unit and source behind the result, and on a pass, every entry's basis over its steps: peak (at the highest-elevation step), max, min, mean or total. The snr entry is the clear-sky SNR, as the trace's snr_db; where an SNR model priced the pass, its own value (with its weather in it) is beside it as wet_value.",
       "title": "Explain",
       "type": "object"
     },
@@ -782,10 +782,6 @@
       "description": "What the item's action comes to, as a sentence for a person: the swap advised (add a backup pass or move to it, and why), or why there is none to act on (no backup pass, waiting for approval, rejected, shown for review).",
       "title": "Note",
       "type": "string"
-    },
-    "profile": {
-      "$ref": "#/$defs/PassProfile",
-      "description": "A priced pass's profile: when and why it delivers, as kept points."
     },
     "quantity": {
       "description": "What a lane result's value measures, such as snr_db or rx_power_dbm.",
@@ -822,6 +818,10 @@
       "format": "date-time",
       "title": "Target At",
       "type": "string"
+    },
+    "trace": {
+      "$ref": "#/$defs/PassTrace",
+      "description": "A priced pass's trace: when and why it delivers, as kept points."
     },
     "unit": {
       "description": "The unit of a lane result's value, such as dB or dBm.",
