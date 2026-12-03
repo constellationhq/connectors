@@ -197,6 +197,11 @@
           "title": "Antenna Id",
           "type": "string"
         },
+        "band": {
+          "description": "With radio_id: the radio's band, its stated band, else the band holding its frequency.",
+          "title": "Band",
+          "type": "string"
+        },
         "booking": {
           "additionalProperties": true,
           "description": "On an antenna a linked ground network maps: state (bookable, booked, unavailable, unknown), the network's offers and the operator's held booking.",
@@ -213,6 +218,11 @@
         },
         "link_id": {
           "title": "Link Id",
+          "type": "string"
+        },
+        "radio_id": {
+          "description": "On a run whose input asks for radios (radios all, or radio_ids): the pass's or link's satellite downlink radio, by its network config id. Each radio an antenna takes has its own item; the highest-frequency one's link_id is <antenna>:<satellite>, any other's <antenna>:<satellite>:<radio_id>.",
+          "title": "Radio Id",
           "type": "string"
         },
         "satellite_id": {
