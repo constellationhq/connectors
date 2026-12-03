@@ -6,6 +6,11 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 5.1.0
+
+- added `field workflow-result.schema.json/properties/entity/properties/band`
+- added `field workflow-result.schema.json/properties/entity/properties/radio_id`
+
 ## 5.0.0
 
 - added `enum openapi.json/paths//predictions/get/parameters/17/schema "items"`
