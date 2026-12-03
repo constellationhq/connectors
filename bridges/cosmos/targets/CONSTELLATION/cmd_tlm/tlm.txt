@@ -170,12 +170,12 @@ TELEMETRY CONSTELLATION MINIMUM BIG_ENDIAN "The latest contract-minimum alert: a
   APPEND_ITEM MINIMUM_ID 256 STRING "The contract minimum"
   APPEND_ITEM RUN_ID 512 STRING "The run whose forecast raised it; empty when the period close did"
   APPEND_ITEM RAISED 256 STRING "When Constellation raised it, UTC"
-TELEMETRY CONSTELLATION PASS_PROFILE BIG_ENDIAN "Forecast: the next pass's profile, as Constellation sent it (plugin pass_profile on)"
+TELEMETRY CONSTELLATION PASS_TRACE BIG_ENDIAN "Forecast: the next pass's trace, as Constellation sent it (plugin trace on)"
   ALLOW_SHORT
   APPEND_ITEM SATELLITE 512 STRING "Satellite id"
   APPEND_ITEM ANTENNA 512 STRING "Antenna id"
   APPEND_ITEM AOS 256 STRING "Predicted acquisition of signal, UTC"
-  APPEND_ITEM PROFILED 8 UINT "YES when the pass has a profile; NO for a run from before profiles, the rest then empty or 0"
+  APPEND_ITEM TRACED 8 UINT "YES when the pass has a trace; NO for a run from before traces, the rest then empty or 0"
     STATE NO 0
     STATE YES 1
   APPEND_ITEM USABLE_S 64 FLOAT "Seconds the link closes (margin at or above 0 dB)"

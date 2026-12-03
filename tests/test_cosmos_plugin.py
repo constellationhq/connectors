@@ -150,6 +150,7 @@ def test_the_commands_and_their_interface_come_only_with_approvals_on(approvals)
         outcomes="",
         timeline="off",
         approvals=approvals,
+        trace="off",
         pass_profile="off",
     )
     assert ("INTERFACE CONSTELLATION_INT constellation_interface.py https://api.test" in plugin) is on
@@ -157,6 +158,7 @@ def test_the_commands_and_their_interface_come_only_with_approvals_on(approvals)
         PLUGIN / "targets/CONSTELLATION/screens/forecast.txt",
         satellites="sat-1=KESTREL1",
         approvals=approvals,
+        trace="off",
         pass_profile="off",
     )
     assert screen.count("BUTTON") == (2 if on else 0)
@@ -166,9 +168,13 @@ def test_the_commands_and_their_interface_come_only_with_approvals_on(approvals)
 
 
 @pytest.mark.skipif(shutil.which("ruby") is None, reason="needs ruby to render the ERB")
-@pytest.mark.parametrize("pass_profile", ["off", "on"])
-def test_the_pass_profile_tab_and_its_switch_come_only_with_pass_profile_on(pass_profile):
-    on = pass_profile == "on"
+@pytest.mark.parametrize(
+    "trace, pass_profile, on",
+    [("off", "off", False), ("on", "off", True), ("off", "on", True), ("on", "on", True)],
+)
+def test_the_pass_trace_tab_and_its_switch_come_with_trace_or_its_deprecated_name_on(
+    trace, pass_profile, on
+):
     plugin = render(
         PLUGIN / "plugin.txt",
         constellation_api_url="https://api.test",
@@ -177,17 +183,20 @@ def test_the_pass_profile_tab_and_its_switch_come_only_with_pass_profile_on(pass
         outcomes="",
         timeline="off",
         approvals="off",
+        trace=trace,
         pass_profile=pass_profile,
     )
-    assert f"ENV PASS_PROFILE {pass_profile}" in plugin
-    assert "VARIABLE pass_profile off" in (PLUGIN / "plugin.txt").read_text()
+    assert f"ENV TRACE {'on' if on else 'off'}" in plugin
+    variables = (PLUGIN / "plugin.txt").read_text()
+    assert "VARIABLE trace off" in variables and "VARIABLE pass_profile off" in variables
     screen = render(
         PLUGIN / "targets/CONSTELLATION/screens/forecast.txt",
         satellites="",
         approvals="off",
+        trace=trace,
         pass_profile=pass_profile,
     )
-    assert ('TABITEM "Pass profile"' in screen) is on and "<%" not in screen
+    assert ('TABITEM "Pass trace"' in screen) is on and "<%" not in screen
 
 
 # The script helper.

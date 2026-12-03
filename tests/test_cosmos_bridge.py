@@ -552,31 +552,31 @@ def test_the_run_packet_says_it_is_the_latest_run_not_the_source_of_every_value(
     assert 'VERTICALBOX "Latest run received"' in (target / "screens/forecast.txt").read_text()
 
 
-def test_pass_profile_is_off_by_default_and_injects_nothing(bridge):
+def test_pass_trace_is_off_by_default_and_injects_nothing(bridge):
     module, injected = bridge
-    assert module.PROFILE_ON is False
+    assert module.TRACE_ON is False
     forecast = module.Forecast()
-    forecast.take(_resource("pass-yield"), [item(2, 10, profile=api.pass_profile())])
+    forecast.take(_resource("pass-yield"), [item(2, 10, trace=api.pass_trace())])
     forecast.publish(NOW)
-    assert "PASS_PROFILE" not in dict(injected)
+    assert "PASS_TRACE" not in dict(injected)
 
 
-def test_pass_profile_is_the_next_pass_profile_as_the_api_sent_it(bridge, monkeypatch):
+def test_pass_trace_is_the_next_pass_trace_as_the_api_sent_it(bridge, monkeypatch):
     module, injected = bridge
-    monkeypatch.setattr(module, "PROFILE_ON", True)
+    monkeypatch.setattr(module, "TRACE_ON", True)
     aos = (NOW + timedelta(hours=2)).isoformat()
-    profiled = item(2, 10, profile=api.pass_profile(aos, truncated=["los"]))
+    traced = item(2, 10, trace=api.pass_trace(aos, truncated=["los"]))
     # Through the feed's own encoding, where a whole number arrives as an int.
-    (part,) = module.results.unpack(entry(([item(-1, 9), profiled], CONSUMER)), CONSUMER)
+    (part,) = module.results.unpack(entry(([item(-1, 9), traced], CONSUMER)), CONSUMER)
     forecast = module.Forecast()
     forecast.take(_resource("pass-yield"), part[1])
     forecast.publish(NOW)
-    assert module.fit(module.NO_PROFILE) == module.NO_PROFILE
-    assert dict(injected)["PASS_PROFILE"] == {
+    assert module.fit(module.NO_TRACE) == module.NO_TRACE
+    assert dict(injected)["PASS_TRACE"] == {
         "SATELLITE": "sat-1",
         "ANTENNA": "ant-1",
         "AOS": "2026-11-06 14:00Z",
-        "PROFILED": "YES",
+        "TRACED": "YES",
         "USABLE_S": 540.0,
         "DURATION_S": 600.0,
         "CONDITIONS": "rain",
@@ -588,11 +588,11 @@ def test_pass_profile_is_the_next_pass_profile_as_the_api_sent_it(bridge, monkey
     }
 
 
-def test_a_pass_without_a_profile_reads_profiled_no_and_no_pass_reads_none(bridge):
+def test_a_pass_without_a_trace_reads_traced_no_and_no_pass_reads_none(bridge):
     module, _ = bridge
-    old = module.profile_packet([item(2, 10)], NOW)
-    assert old == {**module.NO_PROFILE, "SATELLITE": "sat-1", "ANTENNA": "ant-1", "AOS": "2026-11-06 14:00Z"}
-    assert module.profile_packet([item(-1, 9)], NOW) == module.NO_PROFILE
+    old = module.trace_packet([item(2, 10)], NOW)
+    assert old == {**module.NO_TRACE, "SATELLITE": "sat-1", "ANTENNA": "ant-1", "AOS": "2026-11-06 14:00Z"}
+    assert module.trace_packet([item(-1, 9)], NOW) == module.NO_TRACE
 
 
 def tlm_items() -> list[tuple[str, str, int, str]]:
@@ -1472,7 +1472,7 @@ def test_the_screen_shows_every_packet_and_only_items_the_packets_have():
         ("CAPACITY", "NO_CAPACITY"),
         ("MODCOD", "NO_MODCOD"),
         ("HELD", "NO_HELD"),
-        ("PASS_PROFILE", "NO_PROFILE"),
+        ("PASS_TRACE", "NO_TRACE"),
     ],
 )
 def test_each_empty_packet_writes_every_item_of_its_packet(bridge, packet, empty):

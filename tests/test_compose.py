@@ -101,3 +101,13 @@ def test_the_yamcs_compose_puts_the_bridge_on_yamcss_docker_network_once_uncomme
     assert list(config["services"]["yamcs-bridge"]["networks"]) == ["yamcs"]
     network = config["networks"]["yamcs"]
     assert (network["name"], network["external"]) == ("yamcs_default", True)
+
+
+@pytest.mark.parametrize(
+    "env, trace",
+    [({}, "0"), ({"TRACE": "1"}, "1"), ({"PASS_PROFILE": "1"}, "1"), ({"TRACE": "0", "PASS_PROFILE": "1"}, "0")],
+)
+def test_the_yamcs_compose_passes_trace_or_its_deprecated_name_pass_profile(tmp_path, env, trace):
+    code, out = config("yamcs", tmp_path, {**YAMCS, **env})
+    assert code == 0, out
+    assert environment(out)["TRACE"] == trace

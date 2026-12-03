@@ -804,22 +804,23 @@ def expected_gb(item: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def profile_summary(item: dict[str, Any]) -> dict[str, Any] | None:
-    """A priced pass's profile summary as the API sent it (os computes every value; none is
-    derived here): None for an item without one. A field the profile lacks is None."""
-    profile = item.get("profile")
-    if not isinstance(profile, dict):
+def trace_summary(item: dict[str, Any]) -> dict[str, Any] | None:
+    """A priced pass's trace summary as the API sent it (os computes every value; none is
+    derived here): None for an item without one. A field the trace lacks is None. An item from
+    before the trace was named so carries it as `profile`, read the same."""
+    trace = item.get("trace", item.get("profile"))
+    if not isinstance(trace, dict):
         return None
 
     def number(*path: str) -> float | None:
-        v = sla_field(profile, *path)
+        v = sla_field(trace, *path)
         return float(v) if isinstance(v, int | float) and not isinstance(v, bool) else None
 
     def text(*path: str) -> str | None:
-        v = sla_field(profile, *path)
+        v = sla_field(trace, *path)
         return v if isinstance(v, str) else None
 
-    truncated = profile.get("truncated")
+    truncated = trace.get("truncated")
     return {
         "usable_s": number("usable_s"),
         "duration_s": number("duration_s"),

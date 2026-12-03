@@ -134,9 +134,9 @@ ALERTS_SHOWN = 2
 PUBLISH_STATIONS = os.environ.get("PUBLISH_STATIONS", "false").lower() == "true"
 PUBLISH_SATELLITES = os.environ.get("PUBLISH_SATELLITES", "false").lower() == "true"
 PUBLISH_COVERAGE = os.environ.get("PUBLISH_COVERAGE", "false").lower() == "true"
-# A pass's status row and entity also say its profile (usable seconds, conditions, limit, worst
-# margin) as the API sent it.
-PASS_PROFILE = os.environ.get("PASS_PROFILE", "false").lower() == "true"
+# A pass's status row and entity also say its trace (usable seconds, conditions, limit, worst
+# margin) as the API sent it. PASS_PROFILE is TRACE's deprecated name, still read for one release.
+TRACE = os.environ.get("TRACE", os.environ.get("PASS_PROFILE", "false")).lower() == "true"
 # Every forecast shape on the map is drawn in this one colour, so none passes for a real track.
 FORECAST_COLOR = {"red": 155, "green": 93, "blue": 229, "alpha": 1}
 # Days of capacity an antenna lists.
@@ -860,14 +860,14 @@ def dp1(x: float) -> str:
 
 
 def words(enum: str | None) -> str | None:
-    """A profile enum as words (clear_sky is clear sky); None for none, which says nothing."""
+    """A trace enum as words (clear_sky is clear sky); None for none, which says nothing."""
     return enum.replace("_", " ") if enum and enum != "none" else None
 
 
-def profile_text(p: dict[str, Any]) -> str:
-    """A pass's profile in words, its values as the API sent them; empty for a pass without one,
-    or with PASS_PROFILE off."""
-    v = results.profile_summary(p) if PASS_PROFILE else None
+def trace_text(p: dict[str, Any]) -> str:
+    """A pass's trace in words, its values as the API sent them; empty for a pass without one,
+    or with TRACE off."""
+    v = results.trace_summary(p) if TRACE else None
     if v is None:
         return ""
     said = []
@@ -900,7 +900,7 @@ def pass_row(p: dict[str, Any], floor: float, now: datetime) -> dict[str, Any]:
         + (f" {'clears' if ok else 'is below'} the {dp1(floor)} GB floor" if floor else "")
         + (f"; max elevation {elevation:.0f}°" if elevation is not None else "")
         + f"; LOS {p['until'][11:16]}Z"
-        + (f"; {profile}" if (profile := profile_text(p)) else "")
+        + (f"; {trace}" if (trace := trace_text(p)) else "")
         + f"; run {p.get('provenance', {}).get('run_id')}",
         now,
     )
@@ -1047,7 +1047,7 @@ def pass_entity(
         "description": f"Predicted pass: {e['satellite_id']} over "
         f"{e['antenna_id']} AOS {p['target_at'][11:16]}Z to LOS {p['until'][11:16]}Z."
         + (f" Source: {results.source(p)}." if results.source(p) else "")
-        + (f" Profile: {profile}." if (profile := profile_text(p)) else ""),
+        + (f" Trace: {trace}." if (trace := trace_text(p)) else ""),
         "isLive": live,
         "createdTime": iso(now),
         "expiryTime": iso(max(los, now) + timedelta(minutes=2)),

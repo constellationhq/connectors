@@ -96,7 +96,7 @@ class Action(_Action, _ActionFacets):
     pass
 
 
-class ProfilePoint(TypedDict):
+class TracePoint(TypedDict):
     """A pass's link at one priced step, its p50 values. snr_db is clear sky, rain_db all the
     weather the link loses, margin_db the SINR above the lowest MODCOD (negative is an outage)."""
 
@@ -112,13 +112,13 @@ class ProfilePoint(TypedDict):
     rate_mbps: float
 
 
-class KeptPoint(ProfilePoint):
+class KeptPoint(TracePoint):
     # aos, peak, los, modcod_change, outage_start, outage_end, rain_start, rain_end or step;
     # read an unknown kind as step.
     kind: str
 
 
-class PassProfileWorst(TypedDict):
+class PassTraceWorst(TypedDict):
     at: str
     margin_db: float
     # rain, elevation, interference or none.
@@ -126,18 +126,18 @@ class PassProfileWorst(TypedDict):
 
 
 # Functional form: "from" is a Python keyword.
-PassProfileSlice = TypedDict(
-    "PassProfileSlice", {"from": str, "to": str, "cause": str, "min_margin_db": float}
+PassTraceSlice = TypedDict(
+    "PassTraceSlice", {"from": str, "to": str, "cause": str, "min_margin_db": float}
 )
 
 
-class PassProfileAt(TypedDict):
-    aos: ProfilePoint
-    peak: ProfilePoint
-    los: ProfilePoint
+class PassTraceAt(TypedDict):
+    aos: TracePoint
+    peak: TracePoint
+    los: TracePoint
 
 
-class _PassProfile(TypedDict):
+class _PassTrace(TypedDict):
     aos: str
     los: str
     peak_at: str
@@ -148,15 +148,15 @@ class _PassProfile(TypedDict):
     conditions: str
     # What caps the pass's GB most: geometry, weather, interference, equipment or none.
     limit: str
-    worst: PassProfileWorst
+    worst: PassTraceWorst
     # Each point holds until the next (the last until los).
     points: list[KeptPoint]
     # Where the margin is below 0 dB.
-    slices: list[PassProfileSlice]
-    at: PassProfileAt
+    slices: list[PassTraceSlice]
+    at: PassTraceAt
 
 
-class PassProfile(_PassProfile, total=False):
+class PassTrace(_PassTrace, total=False):
     # The run window cuts the pass at these ends (aos, los).
     truncated: list[str]
 
@@ -187,8 +187,10 @@ class Item(_Item, total=False):
     # What the item's action comes to, as a sentence for a person.
     note: str
     action: Action
-    # A priced pass's profile: when and why it delivers.
-    profile: PassProfile
+    # A priced pass's trace: when and why it delivers.
+    trace: PassTrace
+    # The trace as os sent it before it was named trace (contract 5.x); read `trace`.
+    profile: PassTrace
     # How a priced pass stands against the workspace's per-pass contract minimum, when one is set.
     minimum: Minimum
     action_status: str

@@ -516,9 +516,9 @@ def test_each_alert_key_fires_once_and_is_forgotten_a_week_after_its_period(monk
     assert results.unfired([], fired) == [] and fired == {}
 
 
-def test_a_pass_profile_is_read_as_sent_and_a_missing_or_odd_field_is_none():
-    assert results.profile_summary({}) is None
-    assert results.profile_summary({"profile": api.pass_profile(truncated=["aos", "los"])}) == {
+def test_a_pass_trace_is_read_as_sent_and_a_missing_or_odd_field_is_none():
+    assert results.trace_summary({}) is None
+    assert results.trace_summary({"trace": api.pass_trace(truncated=["aos", "los"])}) == {
         "usable_s": 540.0,
         "duration_s": 600.0,
         "conditions": "rain",
@@ -528,5 +528,11 @@ def test_a_pass_profile_is_read_as_sent_and_a_missing_or_odd_field_is_none():
         "worst_at": "2026-11-05T10:05:00+00:00",
         "truncated": "aos, los",
     }
-    odd = results.profile_summary({"profile": {"usable_s": True, "worst": "low", "limit": 3}})
+    odd = results.trace_summary({"trace": {"usable_s": True, "worst": "low", "limit": 3}})
     assert odd is not None and set(odd.values()) == {None}
+
+
+def test_a_pass_trace_sent_as_profile_before_the_rename_reads_the_same():
+    sent = api.pass_trace()
+    assert results.trace_summary({"profile": sent}) == results.trace_summary({"trace": sent})
+    assert results.trace_summary({"trace": sent, "profile": {}})["usable_s"] == 540.0
