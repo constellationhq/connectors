@@ -558,22 +558,35 @@ def test_the_parameters_are_the_next_pass_of_the_newest_run(bridge):
     assert got["next_pass_aos"] == PASS["target_at"]
 
 
-def test_the_pass_profile_parameters_are_off_by_default(bridge):
+def test_the_pass_trace_parameters_are_off_by_default(bridge):
     module, _ = bridge
-    assert module.PASS_PROFILE is False
-    passes = module.priced_passes([{**PASS, "profile": api.pass_profile()}], TOKENS)
+    assert module.TRACE is False
+    passes = module.priced_passes([{**PASS, "trace": api.pass_trace()}], TOKENS)
     got = module.summary(list(passes.values()), datetime(2026, 11, 5, 9, tzinfo=UTC))
     assert not [k for k in got if "usable" in k or "conditions" in k or "worst" in k]
 
 
-def test_the_pass_profile_parameters_are_the_next_pass_profile_as_the_api_sent_it(
+@pytest.mark.parametrize(
+    "env, on",
+    [({"TRACE": "1"}, True), ({"PASS_PROFILE": "1"}, True), ({"TRACE": "0", "PASS_PROFILE": "1"}, False)],
+)
+def test_trace_is_switched_on_by_trace_or_its_deprecated_name_pass_profile(
+    bridge, monkeypatch, env, on
+):
+    for key, value in env.items():
+        monkeypatch.setitem(os.environ, key, value)
+    module, _ = load(monkeypatch)
+    assert module.TRACE is on
+
+
+def test_the_pass_trace_parameters_are_the_next_pass_trace_as_the_api_sent_it(
     bridge, monkeypatch
 ):
     module, _ = bridge
-    monkeypatch.setattr(module, "PASS_PROFILE", True)
+    monkeypatch.setattr(module, "TRACE", True)
     now = datetime(2026, 11, 5, 9, tzinfo=UTC)
-    profiled = {**PASS, "profile": api.pass_profile(PASS["target_at"])}
-    got = module.summary(list(module.priced_passes([profiled], TOKENS).values()), now)
+    traced = {**PASS, "trace": api.pass_trace(PASS["target_at"])}
+    got = module.summary(list(module.priced_passes([traced], TOKENS).values()), now)
     assert got.items() >= {
         "next_pass_usable_s": 540.0,
         "next_pass_duration_s": 600.0,
@@ -585,7 +598,7 @@ def test_the_pass_profile_parameters_are_the_next_pass_profile_as_the_api_sent_i
     }.items()
     xml = (ROOT_DIR / "bridges/yamcs/widget/mdb/constellation.xml").read_text()
     assert set(got) <= set(re.findall(r'<Parameter name="([a-z0-9_]+)"', xml))
-    # A pass with no profile clears what the last one set: texts empty, numbers NaN.
+    # A pass with no trace clears what the last one set: texts empty, numbers NaN.
     old = module.summary(list(module.priced_passes([PASS], TOKENS).values()), now)
     assert old["next_pass_conditions"] == old["next_pass_worst_cause"] == ""
     assert all(

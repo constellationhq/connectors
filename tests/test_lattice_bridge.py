@@ -703,15 +703,13 @@ def test_a_pass_is_a_line_along_its_ground_track_in_time_order(bridge):
 
 
 @pytest.mark.parametrize("on", [False, True])
-def test_a_pass_says_its_profile_as_the_api_sent_it_only_with_pass_profile_on(
-    bridge, monkeypatch, on
-):
+def test_a_pass_says_its_trace_as_the_api_sent_it_only_with_trace_on(bridge, monkeypatch, on):
     module, lattice = bridge
-    assert module.PASS_PROFILE is False
-    monkeypatch.setattr(module, "PASS_PROFILE", on)
-    profiled = item(12.4, profile=api.pass_profile((NOW + timedelta(hours=1)).isoformat()))
+    assert module.TRACE is False
+    monkeypatch.setattr(module, "TRACE", on)
+    traced = item(12.4, trace=api.pass_trace((NOW + timedelta(hours=1)).isoformat()))
     forecast = module.Forecast()
-    module.deliver(entry([profiled]), forecast)
+    module.deliver(entry([traced]), forecast)
     module.publish([STATION], forecast, {})
     (row,) = served(module, lattice)["health"]["components"]
     (kept,) = forecast.upcoming("ant-1", NOW)
@@ -719,9 +717,19 @@ def test_a_pass_says_its_profile_as_the_api_sent_it_only_with_pass_profile_on(
     worst = (NOW + timedelta(hours=1, seconds=300)).isoformat()[11:16]
     said = f"usable 540 of 600 s; conditions rain; limited by weather; worst margin -1.3 dB at {worst}Z (rain)"
     assert (said in row["messages"][0]["message"]) is on
-    assert (f"Profile: {said}." in description) is on
-    # A pass from before profiles reads as it always did.
-    assert module.profile_text(item(12.4)) == ""
+    assert (f"Trace: {said}." in description) is on
+    # A pass from before traces reads as it always did.
+    assert module.trace_text(item(12.4)) == ""
+
+
+@pytest.mark.parametrize(
+    "env, on",
+    [({"TRACE": "true"}, True), ({"PASS_PROFILE": "true"}, True), ({"TRACE": "false", "PASS_PROFILE": "true"}, False)],
+)
+def test_trace_is_switched_on_by_trace_or_its_deprecated_name_pass_profile(monkeypatch, env, on):
+    for key, value in env.items():
+        monkeypatch.setitem(os.environ, key, value)
+    assert load(monkeypatch).TRACE is on
 
 
 def test_numbers_round_half_away_from_zero_and_enums_read_as_words_like_the_platform(
@@ -735,16 +743,16 @@ def test_numbers_round_half_away_from_zero_and_enums_read_as_words_like_the_plat
         "12.0",
         "2.7",
     ]
-    monkeypatch.setattr(module, "PASS_PROFILE", True)
+    monkeypatch.setattr(module, "TRACE", True)
     aos = (NOW + timedelta(hours=1)).isoformat()
-    profile = api.pass_profile(aos)
-    profile = {
-        **profile,
+    trace = api.pass_trace(aos)
+    trace = {
+        **trace,
         "conditions": "clear_sky",
         "limit": "none",
-        "worst": {**profile["worst"], "cause": "none"},
+        "worst": {**trace["worst"], "cause": "none"},
     }
-    said = module.profile_text(item(12.4, profile=profile))
+    said = module.trace_text(item(12.4, trace=trace))
     assert "conditions clear sky" in said and "limited by" not in said and "none" not in said
 
 

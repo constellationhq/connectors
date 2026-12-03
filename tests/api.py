@@ -204,8 +204,8 @@ def sla_alert(kind: str = "minimum_at_risk", **fields: Any) -> dict[str, Any]:
     }
 
 
-def pass_profile(aos: str = "2026-11-05T10:00:00+00:00", **fields: Any) -> dict[str, Any]:
-    """A priced pass's profile as os sends it (constellation.item/v2 `profile`): a 600 s pass
+def pass_trace(aos: str = "2026-11-05T10:00:00+00:00", **fields: Any) -> dict[str, Any]:
+    """A priced pass's trace as os sends it (constellation.item/v2 `trace`): a 600 s pass
     with rain from 10:04Z that drops the link for 60 s, so 540 s usable."""
 
     def at(s: int) -> str:

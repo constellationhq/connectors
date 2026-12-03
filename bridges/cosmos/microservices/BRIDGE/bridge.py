@@ -21,9 +21,9 @@ target's packets (targets/CONSTELLATION/cmd_tlm/tlm.txt):
                       across them as the API totals them
     MODCOD            the next pass's MODCOD plan
     RUN               the latest workflow run received, of any kind
-    PASS_PROFILE      with the plugin's pass_profile on: NEXT_PASS's pass profile as the API
-                      sent it (usable seconds, conditions, what limits it, its worst margin);
-                      PROFILED NO for a pass without one
+    PASS_TRACE        with the plugin's trace on: NEXT_PASS's pass trace as the API sent it
+                      (usable seconds, conditions, what limits it, its worst margin); TRACED NO
+                      for a pass without one
     MINIMUM           the latest contract-minimum (SLA) alert, its own feed entry: at risk,
                       missed or cleared (LEVEL goes yellow, then red), its scope, period and
                       numbers as the API sent them; each also a line in COSMOS's log messages
@@ -136,7 +136,7 @@ def packet_name(name: str) -> str:
 SATELLITES = pairs(os.environ.get("SATELLITES", ""))
 OUTCOMES = pairs(os.environ.get("OUTCOMES", ""))
 TIMELINE_ON = os.environ.get("TIMELINE", "off").strip().lower() == "on"
-PROFILE_ON = os.environ.get("PASS_PROFILE", "off").strip().lower() == "on"
+TRACE_ON = os.environ.get("TRACE", "off").strip().lower() == "on"
 
 
 # The bytes of each STRING item in tlm.txt, by item name (a test holds them to it). COSMOS drops
@@ -536,11 +536,11 @@ def pass_values(item: dict[str, Any], minimum: float | None) -> dict[str, Any]:
     }
 
 
-NO_PROFILE: dict[str, Any] = {
+NO_TRACE: dict[str, Any] = {
     "SATELLITE": "NONE",
     "ANTENNA": "NONE",
     "AOS": "",
-    "PROFILED": "NO",
+    "TRACED": "NO",
     "USABLE_S": 0.0,
     "DURATION_S": 0.0,
     "CONDITIONS": "",
@@ -552,28 +552,28 @@ NO_PROFILE: dict[str, Any] = {
 }
 
 
-def profile_packet(passes: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
-    """PASS_PROFILE: the profile of the pass NEXT_PASS shows, its values as the API sent them; a
-    pass without one (a run from before profiles) is PROFILED NO and the rest empty or 0."""
+def trace_packet(passes: list[dict[str, Any]], now: datetime) -> dict[str, Any]:
+    """PASS_TRACE: the trace of the pass NEXT_PASS shows, its values as the API sent them; a
+    pass without one (a run from before traces) is TRACED NO and the rest empty or 0."""
     ahead = sorted(
         (p for p in passes if datetime.fromisoformat(p["target_at"]) > now),
         key=lambda p: p["target_at"],
     )
     if not ahead:
-        return dict(NO_PROFILE)
+        return dict(NO_TRACE)
     nxt = ahead[0]
     out = {
-        **NO_PROFILE,
+        **NO_TRACE,
         "SATELLITE": nxt["entity"]["satellite_id"],
         "ANTENNA": nxt["entity"]["antenna_id"],
         "AOS": _minute(nxt["target_at"]),
     }
-    v = results.profile_summary(nxt)
+    v = results.trace_summary(nxt)
     if v is None:
         return out
     return {
         **out,
-        "PROFILED": "YES",
+        "TRACED": "YES",
         "USABLE_S": _number(v["usable_s"]),
         "DURATION_S": _number(v["duration_s"]),
         "CONDITIONS": v["conditions"] or "",
@@ -848,8 +848,8 @@ class Forecast:
         if self.passes is None:
             for name in [n for n in out if n == "NEXT_24H" or n.startswith("NEXT_PASS")]:
                 del out[name]
-        elif PROFILE_ON:
-            out["PASS_PROFILE"] = profile_packet(self.passes, now)
+        elif TRACE_ON:
+            out["PASS_TRACE"] = trace_packet(self.passes, now)
         if self.swaps is None:
             del out["SWAP"]
         if self.capacity is not None:

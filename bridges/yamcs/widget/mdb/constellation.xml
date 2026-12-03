@@ -45,28 +45,28 @@
       <Parameter name="next_pass_station" parameterTypeRef="text">
         <ParameterProperties dataSource="local"/>
       </Parameter>
-      <Parameter name="next_pass_usable_s" parameterTypeRef="seconds" shortDescription="With PASS_PROFILE=1: seconds the next pass's link closes (margin at or above 0 dB)">
+      <Parameter name="next_pass_usable_s" parameterTypeRef="seconds" shortDescription="With TRACE=1: seconds the next pass's link closes (margin at or above 0 dB)">
         <ParameterProperties dataSource="local"/>
       </Parameter>
-      <Parameter name="next_pass_duration_s" parameterTypeRef="seconds" shortDescription="With PASS_PROFILE=1: the next pass's length">
+      <Parameter name="next_pass_duration_s" parameterTypeRef="seconds" shortDescription="With TRACE=1: the next pass's length">
         <ParameterProperties dataSource="local"/>
       </Parameter>
-      <Parameter name="next_pass_conditions" parameterTypeRef="text" shortDescription="With PASS_PROFILE=1: clear_sky, rain, outage or no_link; empty for a pass without a profile">
+      <Parameter name="next_pass_conditions" parameterTypeRef="text" shortDescription="With TRACE=1: clear_sky, rain, outage or no_link; empty for a pass without a trace">
         <ParameterProperties dataSource="local"/>
       </Parameter>
-      <Parameter name="next_pass_limit" parameterTypeRef="text" shortDescription="With PASS_PROFILE=1: what caps the next pass's GB most: geometry, weather, interference, equipment or none">
+      <Parameter name="next_pass_limit" parameterTypeRef="text" shortDescription="With TRACE=1: what caps the next pass's GB most: geometry, weather, interference, equipment or none">
         <ParameterProperties dataSource="local"/>
       </Parameter>
-      <Parameter name="next_pass_worst_margin_db" parameterTypeRef="decibels" shortDescription="With PASS_PROFILE=1: the lowest link margin over the next pass (p50); below 0 is an outage">
+      <Parameter name="next_pass_worst_margin_db" parameterTypeRef="decibels" shortDescription="With TRACE=1: the lowest link margin over the next pass (p50); below 0 is an outage">
         <ParameterProperties dataSource="local"/>
       </Parameter>
-      <Parameter name="next_pass_worst_cause" parameterTypeRef="text" shortDescription="With PASS_PROFILE=1: why the margin is lowest there: rain, elevation, interference or none">
+      <Parameter name="next_pass_worst_cause" parameterTypeRef="text" shortDescription="With TRACE=1: why the margin is lowest there: rain, elevation, interference or none">
         <ParameterProperties dataSource="local"/>
       </Parameter>
-      <Parameter name="next_pass_worst_at" parameterTypeRef="text" shortDescription="With PASS_PROFILE=1: when the margin is lowest, UTC">
+      <Parameter name="next_pass_worst_at" parameterTypeRef="text" shortDescription="With TRACE=1: when the margin is lowest, UTC">
         <ParameterProperties dataSource="local"/>
       </Parameter>
-      <Parameter name="next_pass_truncated" parameterTypeRef="text" shortDescription="With PASS_PROFILE=1: the ends the run window cuts (aos, los), empty when none">
+      <Parameter name="next_pass_truncated" parameterTypeRef="text" shortDescription="With TRACE=1: the ends the run window cuts (aos, los), empty when none">
         <ParameterProperties dataSource="local"/>
       </Parameter>
       <Parameter name="passes_next_24h" parameterTypeRef="count">

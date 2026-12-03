@@ -17,8 +17,12 @@ VARIABLE timeline off
 VARIABLE_DESCRIPTION "COSMOS Enterprise only. on: forecast passes of the next 48 hours as reserve activities on a CONSTELLATION timeline, which Enterprise's Calendar shows; on Core the bridge says so in its log and makes no timeline"
 VARIABLE_STATE Off off
 VARIABLE_STATE On on
+VARIABLE trace off
+VARIABLE_DESCRIPTION "on: a PASS_TRACE packet with the next pass's trace (usable seconds, conditions, limit, worst margin) as Constellation sends it"
+VARIABLE_STATE Off off
+VARIABLE_STATE On on
 VARIABLE pass_profile off
-VARIABLE_DESCRIPTION "on: a PASS_PROFILE packet with the next pass's profile (usable seconds, conditions, limit, worst margin) as Constellation sends it"
+VARIABLE_DESCRIPTION "Deprecated, read for one release: on is the same as trace on"
 VARIABLE_STATE Off off
 VARIABLE_STATE On on
 
@@ -38,7 +42,7 @@ MICROSERVICE BRIDGE constellation-bridge
   ENV SATELLITES "<%= satellites %>"
   ENV OUTCOMES "<%= outcomes %>"
   ENV TIMELINE <%= timeline %>
-  ENV PASS_PROFILE <%= pass_profile %>
+  ENV TRACE <%= [trace, pass_profile].include?("on") ? "on" : "off" %>
   # Admin > Secrets: CONSTELLATION_API_KEY (a key with predictions:read; telemetry:write too for
   # outcomes). The bridge reads it there at each poll, so it can be added or changed after
   # installing.

@@ -18,9 +18,9 @@
   `totals.by_antenna` over the whole run, and the audit's stations read `totals.by_station`. A
   run with no totals served says so.
 - Lattice rounds every number as the platform does (half away from zero: a -1.25 dB margin
-  reads -1.3, not -1.2) and says a pass profile in words (`clear sky`, not `clear_sky`); a
+  reads -1.3, not -1.2) and says a pass trace in words (`clear sky`, not `clear_sky`); a
   limit or cause of `none` is left out rather than read as "limited by none".
-- Yamcs with `PASS_PROFILE=1`: when the next pass has no profile, `next_pass_usable_s`,
+- Yamcs with `TRACE=1`: when the next pass has no trace, `next_pass_usable_s`,
   `next_pass_duration_s` and `next_pass_worst_margin_db` turn NaN instead of keeping the last
   pass's numbers.
 - Contract-minimum (SLA) alerts reach every mission control system. Constellation publishes each
@@ -39,16 +39,18 @@
     only once Lattice took it.
   - Open MCT, reading the API: a "Contract minimum alerts" object listing the open alerts, and an
     Open MCT notification once per alert key in each browser.
-- Pass profiles, opt-in and off by default: the next pass's profile as Constellation sends it
+- Pass traces, opt-in and off by default: the next pass's trace as Constellation sends it
   (usable seconds, conditions, what limits it, its worst margin, its cause and when). A pass from
-  a run before profiles reads as before.
-  - COSMOS: plugin variable `pass_profile` `on` injects a new `PASS_PROFILE` packet and adds a
-    "Pass profile" tab to the screen (`PROFILED` is `NO` for a pass without one).
-  - Yamcs: `PASS_PROFILE=1` sets new `next_pass_usable_s`, `next_pass_conditions`,
-    `next_pass_limit`, `next_pass_worst_*` and related parameters; install the new jar with the
-    bridge.
-  - Lattice: `PASS_PROFILE=true` adds the profile to each pass's status row and entity
-    description.
+  a run before traces reads as before. Named "trace", not "profile", so it is not mistaken for a
+  MODCOD or modem profile.
+  - COSMOS: plugin variable `trace` `on` injects a new `PASS_TRACE` packet and adds a "Pass
+    trace" tab to the screen (`TRACED` is `NO` for a pass without one).
+  - Yamcs: `TRACE=1` sets new `next_pass_usable_s`, `next_pass_conditions`, `next_pass_limit`,
+    `next_pass_worst_*` and related parameters; install the new jar with the bridge.
+  - Lattice: `TRACE=true` adds the trace to each pass's status row and entity description.
+  - Deprecated: the earlier name of the switch, `pass_profile` (COSMOS) and `PASS_PROFILE`
+    (Yamcs, Lattice), still turns it on for one release and goes in the one after. Where both
+    are set, `TRACE` wins.
 
 ### For bridge authors
 
@@ -64,10 +66,11 @@
 
 - `tests/test_no_sums.py` fails when a bridge adds up GB, passes or minutes that Constellation
   totals itself; read the run's totals (`results.run_totals`) instead.
-- `Item` types an optional `profile` (`PassProfile`): a priced pass's kept points (AOS,
+- `Item` types an optional `trace` (`PassTrace`): a priced pass's kept points (AOS,
   peak, LOS, MODCOD switches, outage and rain edges), usable seconds, conditions, limit, worst
-  step and outage slices. `constellation_space.results.profile_summary()` reads its summary
-  fields as sent, None where one is missing.
+  step and outage slices. `constellation_space.results.trace_summary()` reads its summary
+  fields as sent, None where one is missing. `Item.profile` is the same trace as contract 5.x
+  names it; `trace_summary()` reads either, and `profile` goes once the contract drops it.
 
 ## v0.9.0 (2026-12-01)
 
