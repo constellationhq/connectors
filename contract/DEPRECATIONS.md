@@ -77,3 +77,7 @@ The check sees tool inputs, not responses, so this change is noted here: MCP too
 | `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/demo` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
 | `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/demo` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
 | `tool load_demo_fleet` | 3.0.0 | nothing: the demo fleet is gone; add satellites and stations from the asset catalog (`search_catalog`, `GET /assets/*`) |
+| `enum openapi.json/paths//predictions/get/parameters/19/schema "items"` | 5.0.0 | `format` moved to `parameters/17` after removing `link_ids` and `horizon_minutes` from `GET /predictions` |
+| `enum openapi.json/paths//predictions/get/parameters/19/schema "records"` | 5.0.0 | `format` moved to `parameters/17` after removing `link_ids` and `horizon_minutes` from `GET /predictions` |
+
+In 5.0.0, `GET /predictions` removes the `link_ids` and `horizon_minutes` query parameters; use `at` with `satellite_id`, `ground_station_id`, or `ground_antenna_id` instead.

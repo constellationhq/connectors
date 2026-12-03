@@ -6,6 +6,58 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 5.0.0
+
+- added `enum openapi.json/paths//predictions/get/parameters/17/schema "items"`
+- added `enum openapi.json/paths//predictions/get/parameters/17/schema "records"`
+- removed `enum openapi.json/paths//predictions/get/parameters/19/schema "items"`
+- removed `enum openapi.json/paths//predictions/get/parameters/19/schema "records"`
+-            "name": "link_ids",
+-            "required": false,
+-            "schema": {
+-              "anyOf": [
+-                {
+-                  "items": {
+-                    "type": "string"
+-                  },
+-                  "type": "array"
+-                },
+-                {
+-                  "type": "null"
+-                }
+-              ],
+-              "title": "Link Ids"
+-            }
+-          },
+-          {
+-            "description": "snr with link_ids: the forecast horizon, 1, 3 or 5 minutes; any other is 400 invalid_query_parameter. Omit to let the model choose.",
+-            "in": "query",
+-            "name": "horizon_minutes",
+-            "required": false,
+-            "schema": {
+-              "anyOf": [
+-                {
+-                  "type": "integer"
+-                },
+-                {
+-                  "type": "null"
+-                }
+-              ],
+-              "description": "snr with link_ids: the forecast horizon, 1, 3 or 5 minutes; any other is 400 invalid_query_parameter. Omit to let the model choose.",
+-              "title": "Horizon Minutes"
+-            }
+-          },
+-          {
+-            "in": "query",
+-            "description": "All requested entities were throttled by miss-fill or per-request caps (rate_limited); retry after Retry-After seconds. Never counted as usage."
+-            "description": "The durable prediction store returned an unexpected error."
+-            "description": "The prediction store, serving worker, or account plan (plan_unavailable) is temporarily unavailable; retry after Retry-After seconds. Never counted as usage."
+
+## 4.3.0
+
+- added `endpoint GET /predictions/workflows/{slug}/limits`
+-            "description": "A query parameter is invalid, or with workflow a read names from, to or at (a_read_starts_no_run, its detail saying to POST /predictions instead)."
+
 ## 4.2.0
 
 - added `enum workflow-result.schema.json/properties/minimum/properties/status/anyOf/0 "at_risk"`
