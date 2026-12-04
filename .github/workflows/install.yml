@@ -34,7 +34,7 @@ jobs:
         env:
           YAMCS: ${{ matrix.yamcs }}
         run: |
-          bridges/yamcs/widget/build.sh dist "$YAMCS"
+          YAMCS_IMAGE="yamcs/example-simulation:$YAMCS" bridges/yamcs/widget/build.sh dist "$YAMCS"
           docker build -q -t yamcs-bridge -f bridges/yamcs/deploy/Dockerfile .
           PYTHONPATH=clients/python/src nohup python tests/stub_api.py 8080 > "$RUNNER_TEMP/stub.log" 2>&1 &
       - name: Yamcs with only the jar in lib/ext has the page and the parameters
@@ -173,7 +173,7 @@ jobs:
         env:
           YAMCS: 5.14.0
         run: |
-          bridges/yamcs/widget/build.sh dist "$YAMCS"
+          YAMCS_IMAGE="yamcs/example-simulation:$YAMCS" bridges/yamcs/widget/build.sh dist "$YAMCS"
           docker build -q -t yamcs-bridge -f bridges/yamcs/deploy/Dockerfile .
           docker run --rm --entrypoint cat "yamcs/example-simulation:$YAMCS" /opt/yamcs/etc/yamcs.yaml \
             | sed 's#^  - class: org.yamcs.http.HttpServer$#&\n    args:\n      cors:\n        allowOrigin: "http://127.0.0.1:8081"\n        allowCredentials: false#' \
