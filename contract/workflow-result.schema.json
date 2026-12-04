@@ -198,7 +198,7 @@
           "type": "string"
         },
         "band": {
-          "description": "With radio_id: the radio's band, its stated band, else the band holding its frequency.",
+          "description": "With radio_id: the radio's band, its stated band, else the satellite band holding its frequency (S, C, X, Ku, Ka...; 7.25 to 8.4 GHz is X).",
           "title": "Band",
           "type": "string"
         },

@@ -6,6 +6,10 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 6.0.2
+
+-          "description": "With radio_id: the radio's band, its stated band, else the band holding its frequency.",
+
 ## 6.0.1
 
 -            "description": "A run's items in pages of this many, with next_page while more are left.",
