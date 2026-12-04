@@ -189,8 +189,6 @@ class Item(_Item, total=False):
     action: Action
     # A priced pass's trace: when and why it delivers.
     trace: PassTrace
-    # The trace as os sent it before it was named trace (contract 5.x); read `trace`.
-    profile: PassTrace
     # How a priced pass stands against the workspace's per-pass contract minimum, when one is set.
     minimum: Minimum
     action_status: str

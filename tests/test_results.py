@@ -530,9 +530,3 @@ def test_a_pass_trace_is_read_as_sent_and_a_missing_or_odd_field_is_none():
     }
     odd = results.trace_summary({"trace": {"usable_s": True, "worst": "low", "limit": 3}})
     assert odd is not None and set(odd.values()) == {None}
-
-
-def test_a_pass_trace_sent_as_profile_before_the_rename_reads_the_same():
-    sent = api.pass_trace()
-    assert results.trace_summary({"profile": sent}) == results.trace_summary({"trace": sent})
-    assert results.trace_summary({"trace": sent, "profile": {}})["usable_s"] == 540.0

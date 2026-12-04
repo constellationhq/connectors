@@ -69,8 +69,7 @@
 - `Item` types an optional `trace` (`PassTrace`): a priced pass's kept points (AOS,
   peak, LOS, MODCOD switches, outage and rain edges), usable seconds, conditions, limit, worst
   step and outage slices. `constellation_space.results.trace_summary()` reads its summary
-  fields as sent, None where one is missing. `Item.profile` is the same trace as contract 5.x
-  names it; `trace_summary()` reads either, and `profile` goes once the contract drops it.
+  fields as sent, None where one is missing.
 
 ## v0.9.0 (2026-12-01)
 
