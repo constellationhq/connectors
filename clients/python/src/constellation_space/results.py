@@ -806,9 +806,8 @@ def expected_gb(item: dict[str, Any]) -> dict[str, Any] | None:
 
 def trace_summary(item: dict[str, Any]) -> dict[str, Any] | None:
     """A priced pass's trace summary as the API sent it (os computes every value; none is
-    derived here): None for an item without one. A field the trace lacks is None. An item from
-    before the trace was named so carries it as `profile`, read the same."""
-    trace = item.get("trace", item.get("profile"))
+    derived here): None for an item without one. A field the trace lacks is None."""
+    trace = item.get("trace")
     if not isinstance(trace, dict):
         return None
 
