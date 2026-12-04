@@ -1696,7 +1696,7 @@
   },
   "info": {
     "title": "ConstellationOS",
-    "version": "6.0.0"
+    "version": "6.0.2"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2309,7 +2309,7 @@
             }
           },
           {
-            "description": "A run's items in pages of this many, with next_page while more are left.",
+            "description": "A run's items in pages of this many, with next_page while more are left. A page over 8 MiB (about 1,500 items with key_moments traces, fewer with every_step) is refused with 413 page_too_large, with a suggested_page_records when a smaller page can fit.",
             "in": "query",
             "name": "page_records",
             "required": false,
@@ -2324,7 +2324,7 @@
                   "type": "null"
                 }
               ],
-              "description": "A run's items in pages of this many, with next_page while more are left.",
+              "description": "A run's items in pages of this many, with next_page while more are left. A page over 8 MiB (about 1,500 items with key_moments traces, fewer with every_step) is refused with 413 page_too_large, with a suggested_page_records when a smaller page can fit.",
               "title": "Page Records"
             }
           },

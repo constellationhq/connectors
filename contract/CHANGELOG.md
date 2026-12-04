@@ -6,6 +6,16 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 6.0.2
+
+-          "description": "With radio_id: the radio's band, its stated band, else the band holding its frequency.",
+
+## 6.0.1
+
+-            "description": "A run's items in pages of this many, with next_page while more are left.",
+-              "description": "A run's items in pages of this many, with next_page while more are left.",
+-    "description": "A run by run_id, or a workflow's newest finished run by its slug (workflow; 409 no_finished_run until one finishes). Answers the run's status (queued, running, done, failed or cancelled) and, when done, its items: each names its entity (type pass, link or antenna, with its ids) and target_at, with its value in value.p50 (p10 and p90 equal it until a model returns a spread) and the explain ledger naming each model's value and source. A held action on an item carries its action_status. A run can hold thousands of items, so read them in pages: page_records items from page (next_page while more are left), and narrow with satellite_id, antenna_id, station_id or pass_id. Not counted as a prediction. Requires the predictions:read scope and a live key.",
+
 ## 6.0.0
 
 - added `enum workflow-result.schema.json/properties/trace/properties/conditions/anyOf/0 "clear_sky"`

@@ -198,7 +198,7 @@
           "type": "string"
         },
         "band": {
-          "description": "With radio_id: the radio's band, its stated band, else the band holding its frequency.",
+          "description": "With radio_id: the radio's band, its stated band, else the satellite band holding its frequency (S, C, X, Ku, Ka...; 7.25 to 8.4 GHz is X).",
           "title": "Band",
           "type": "string"
         },
@@ -396,6 +396,7 @@
               "type": "string"
             }
           ],
+          "description": "rain when the rain alone fades a step by 0.5 dB or more (rain_start and rain_end, and a rain cause, read the same): a point's rain_db is all the weather, gas, cloud and scintillation included, so it can pass 0.5 dB on a clear pass.",
           "title": "Conditions"
         },
         "duration_s": {
