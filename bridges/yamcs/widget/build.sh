@@ -11,7 +11,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 for artifact in yamcs-core yamcs-xtce yamcs-web yamcs-api; do
   url="https://repo1.maven.org/maven2/org/yamcs/$artifact/$version/$artifact-$version.jar"
-  if command -v curl >/dev/null; then curl -fsSL -o "$work/$artifact.jar" "$url"; else wget -qO "$work/$artifact.jar" "$url"; fi
+  if command -v curl >/dev/null; then curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$work/$artifact.jar" "$url"; else wget -qO "$work/$artifact.jar" "$url"; fi
 done
 mkdir -p "$work/classes" "$out"
 javac --release 21 -cp "$work/yamcs-core.jar:$work/yamcs-xtce.jar:$work/yamcs-web.jar:$work/yamcs-api.jar" \
