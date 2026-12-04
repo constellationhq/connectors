@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## v0.10.0 (2026-12-04)
+
+Built on contract 6.0.0. Every total the bridges show is the run's own, contract-minimum (SLA) alerts
+reach every mission control system, and a pass's trace is available opt-in.
 
 ### For operators
 
@@ -64,8 +67,13 @@
 
 ### For developers
 
+- CI takes the Yamcs jars from the `yamcs/example-simulation` image instead of Maven Central, which
+  rate-limits GitHub's runners; `build.sh` downloads them as before when `YAMCS_IMAGE` is unset.
+
 - `tests/test_no_sums.py` fails when a bridge adds up GB, passes or minutes that Constellation
   totals itself; read the run's totals (`results.run_totals`) instead.
+- Python `Item.profile` is gone: contract 6.0.0 names the field `trace`, and
+  `trace_summary()` no longer falls back to `profile`.
 - `Item` types an optional `trace` (`PassTrace`): a priced pass's kept points (AOS,
   peak, LOS, MODCOD switches, outage and rain edges), usable seconds, conditions, limit, worst
   step and outage slices. `constellation_space.results.trace_summary()` reads its summary
