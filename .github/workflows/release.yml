@@ -120,7 +120,7 @@ jobs:
       - name: Yamcs page, COSMOS plugin, bridges, Open MCT plugin
         run: |
           version="${TAG#v}"
-          bridges/yamcs/widget/build.sh dist "$YAMCS_VERSION"
+          YAMCS_IMAGE="yamcs/example-simulation:$YAMCS_VERSION" bridges/yamcs/widget/build.sh dist "$YAMCS_VERSION"
           (cd bridges/cosmos && rake build VERSION="$version")
           mv "bridges/cosmos/openc3-cosmos-constellation-$version.gem" dist/
           # Each bridge with the constellation package it imports, as one file: python3 yamcs-bridge.pyz
