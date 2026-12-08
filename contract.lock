@@ -1,12 +1,12 @@
 {
-  "version": "6.0.2",
-  "tarball_sha256": "6f1ad99e0a7f10435525223cd790aac8a97a3356d2d236fe6da7de4c4b9c7ce0",
+  "version": "6.0.3",
+  "tarball_sha256": "90b594975fdbd31749b664bebca2ad2f82e417118d2b85860c4dd0d48070b3ef",
   "files": {
-    "CHANGELOG.md": "2c2ae2e32a0dca1ee27195f8f3494ed2e72427c0b616666163b0ea5bc8929a83",
-    "DEPRECATIONS.md": "123260a19f609cec30d51dadce500fea7c6e5d40e3dd8b250a390901d539aa2a",
-    "VERSION": "8adcc17e039842d2f4d92ca25f72a8963ede072c885ef5f762c0682b87c6d872",
+    "CHANGELOG.md": "8a938faf7aff0fcf6252096a63c9fddf3b60d3d7d02f8cd541227c56696ce130",
+    "DEPRECATIONS.md": "1a63ee2f54eff04c4e7452d6af87156cdb4b51d551b841f5e7f75f8a1b37f119",
+    "VERSION": "1f74ac9075fd39230aa56323c819e2db112b69906238b4ab3e5e97f8cd267b46",
     "mcp-tools.json": "5826d05e0d2c843c5e5e0523922dc22520501ac0e485c36590598667a0622f34",
-    "openapi.json": "28f4bfd0b2d6e88af77bb36679ecc01b47801a036fc2eedd3d4171ff74ec026b",
+    "openapi.json": "3da66d277d84eb955218eab707d42cc7a7343e4bb025e233adc1afcf33dffb79",
     "sla-alert.schema.json": "63f8d969b9f656dcca51ffb84c42fbf0a91a4947828868c4c42e377d52e870f7",
     "telemetry.proto": "bc0f4b0fd3b252d558c40eae4dddb80d0cac7df4e20d6555e18f0071500b416d",
     "workflow-result.schema.json": "648035580a6e0a60cce3580560af623dfc2b224401415e70eeae0eeafdd2dcb7"
