@@ -6,6 +6,12 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 6.0.4
+
+-        "description": "Save a workflow's name and graph as the slug's next version. A graph the validator finds\nissues with is refused whole, with every issue. A slug never used before needs no create; a\nworkflow created with create=true starts with none of the runs made under its slug before\n(a deleted workflow's, or test runs of an abandoned draft) and none of a deleted one's\ndecisions, and its version numbers carry on from a deleted one's, so a version number\nnever names two graphs. A save that changes nothing keeps the latest version.",
+-        "description": "The issues saving this graph under the slug would meet, each naming its node or edge, a\nfeature beyond the account's plan among them; nothing is saved.",
+-    "description": "Save a workflow under a slug as a new version: a name and a graph of nodes ({id, kind, ref, params, position}) and edges ({id, from: {node, port}, to: {node, port}}). Kinds: input (passes or links: step_s, satellite_ids, antenna_ids), lane (the model a step reads: snr, weather, demand, rfi, ssa), transform (sinr, capacity, success, expected_gb, sum_by, modcod_schedule, swap, ledger, lock_loss), condition (threshold: column, quantile, op, value; ports true and false), output (predictions, exactly one; feed; destination). Start from a template's graph (list_workflows with templates true). A graph with issues is refused with each one. A slug whose workflow was deleted is refused (404 unknown_workflow) unless create is true, which starts a new workflow under it with none of the deleted one's runs or decisions. Requires the workflows:write or config:write scope and a live key.",
+
 ## 6.0.3
 
 - Descriptions only.
