@@ -1698,7 +1698,7 @@
   },
   "info": {
     "title": "ConstellationOS",
-    "version": "6.0.3"
+    "version": "6.0.4"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4247,7 +4247,7 @@
         "summary": "Get Workflow"
       },
       "put": {
-        "description": "Save a workflow's name and graph as the slug's next version. A graph the validator finds\nissues with is refused whole, with every issue. A slug never used before needs no create; a\nworkflow created with create=true starts with none of the runs made under its slug before\n(a deleted workflow's, or test runs of an abandoned draft) and none of a deleted one's\ndecisions, and its version numbers carry on from a deleted one's, so a version number\nnever names two graphs. A save that changes nothing keeps the latest version.",
+        "description": "Save a workflow's name and graph as the slug's next version. A graph the validator finds\nan error in is refused whole, with every issue; its warnings and info are saved and said\n(issues). A slug never used before needs no create; a workflow created with create=true\nstarts with none of the runs made under its slug before (a deleted workflow's, or test runs\nof an abandoned draft) and none of a deleted one's decisions, and its version numbers carry\non from a deleted one's, so a version number never names two graphs. A save that changes nothing keeps the latest version.",
         "operationId": "put_workflow_predictions_workflows__slug__put",
         "parameters": [
           {
@@ -4421,7 +4421,7 @@
     },
     "/predictions/workflows/{slug}/validate": {
       "post": {
-        "description": "The issues saving this graph under the slug would meet, each naming its node or edge, a\nfeature beyond the account's plan among them; nothing is saved.",
+        "description": "The issues saving this graph under the slug would meet, each naming its node or edge, a\nfeature beyond the account's plan among them; nothing is saved. ok unless one is an error.",
         "operationId": "validate_workflow_predictions_workflows__slug__validate_post",
         "parameters": [
           {
