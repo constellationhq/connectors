@@ -6,6 +6,230 @@ bump, a removal DEPRECATIONS.md lists a major one, any other change a patch) and
 CHANGELOG.md is this file with each later release's computed changes added above the newest
 entry.
 
+## 7.0.0
+
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/ionospheric_scintillation_status/anyOf/0 "no_f107"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/ionospheric_scintillation_status/anyOf/0 "not_requested"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/ionospheric_scintillation_status/anyOf/0 "outside_igrf_span"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/ionospheric_scintillation_status/anyOf/0 "priced"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/ionospheric_scintillation_status/anyOf/0 "saturated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/snr_basis/anyOf/0 "budget"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/snr_basis/anyOf/0 "measured"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/snr_basis/anyOf/0 "model_calibrated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/snr_basis/anyOf/0 "model_uncalibrated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/ionospheric_scintillation_status/anyOf/0 "no_f107"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/ionospheric_scintillation_status/anyOf/0 "not_requested"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/ionospheric_scintillation_status/anyOf/0 "outside_igrf_span"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/ionospheric_scintillation_status/anyOf/0 "priced"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/ionospheric_scintillation_status/anyOf/0 "saturated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/snr_basis/anyOf/0 "budget"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/snr_basis/anyOf/0 "measured"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/snr_basis/anyOf/0 "model_calibrated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/snr_basis/anyOf/0 "model_uncalibrated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/ionospheric_scintillation_status/anyOf/0 "no_f107"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/ionospheric_scintillation_status/anyOf/0 "not_requested"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/ionospheric_scintillation_status/anyOf/0 "outside_igrf_span"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/ionospheric_scintillation_status/anyOf/0 "priced"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/ionospheric_scintillation_status/anyOf/0 "saturated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/snr_basis/anyOf/0 "budget"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/snr_basis/anyOf/0 "measured"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/snr_basis/anyOf/0 "model_calibrated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/snr_basis/anyOf/0 "model_uncalibrated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/conditions_detail/anyOf/0 "clear_sky"`
+- added `enum workflow-result.schema.json/properties/trace/properties/conditions_detail/anyOf/0 "ionosphere"`
+- added `enum workflow-result.schema.json/properties/trace/properties/conditions_detail/anyOf/0 "no_link"`
+- added `enum workflow-result.schema.json/properties/trace/properties/conditions_detail/anyOf/0 "outage"`
+- added `enum workflow-result.schema.json/properties/trace/properties/conditions_detail/anyOf/0 "rain"`
+- added `enum workflow-result.schema.json/properties/trace/properties/points/items/properties/ionospheric_scintillation_status/anyOf/0 "no_f107"`
+- added `enum workflow-result.schema.json/properties/trace/properties/points/items/properties/ionospheric_scintillation_status/anyOf/0 "not_requested"`
+- added `enum workflow-result.schema.json/properties/trace/properties/points/items/properties/ionospheric_scintillation_status/anyOf/0 "outside_igrf_span"`
+- added `enum workflow-result.schema.json/properties/trace/properties/points/items/properties/ionospheric_scintillation_status/anyOf/0 "priced"`
+- added `enum workflow-result.schema.json/properties/trace/properties/points/items/properties/ionospheric_scintillation_status/anyOf/0 "saturated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/points/items/properties/snr_basis/anyOf/0 "budget"`
+- added `enum workflow-result.schema.json/properties/trace/properties/points/items/properties/snr_basis/anyOf/0 "measured"`
+- added `enum workflow-result.schema.json/properties/trace/properties/points/items/properties/snr_basis/anyOf/0 "model_calibrated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/points/items/properties/snr_basis/anyOf/0 "model_uncalibrated"`
+- added `enum workflow-result.schema.json/properties/trace/properties/required_source/anyOf/0 "declared_standard"`
+- added `enum workflow-result.schema.json/properties/trace/properties/required_source/anyOf/0 "default"`
+- added `enum workflow-result.schema.json/properties/trace/properties/required_source/anyOf/0 "radio_table"`
+- added `enum workflow-result.schema.json/properties/trace/properties/slices/items/properties/cause_detail/anyOf/0 "elevation"`
+- added `enum workflow-result.schema.json/properties/trace/properties/slices/items/properties/cause_detail/anyOf/0 "interference"`
+- added `enum workflow-result.schema.json/properties/trace/properties/slices/items/properties/cause_detail/anyOf/0 "ionosphere"`
+- added `enum workflow-result.schema.json/properties/trace/properties/slices/items/properties/cause_detail/anyOf/0 "none"`
+- added `enum workflow-result.schema.json/properties/trace/properties/slices/items/properties/cause_detail/anyOf/0 "rain"`
+- added `enum workflow-result.schema.json/properties/trace/properties/worst/properties/cause_detail/anyOf/0 "elevation"`
+- added `enum workflow-result.schema.json/properties/trace/properties/worst/properties/cause_detail/anyOf/0 "interference"`
+- added `enum workflow-result.schema.json/properties/trace/properties/worst/properties/cause_detail/anyOf/0 "ionosphere"`
+- added `enum workflow-result.schema.json/properties/trace/properties/worst/properties/cause_detail/anyOf/0 "none"`
+- added `enum workflow-result.schema.json/properties/trace/properties/worst/properties/cause_detail/anyOf/0 "rain"`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/frequency_ranges/additionalProperties/allOf/1/then/properties/gain_dbi`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/frequency_ranges/additionalProperties/allOf/1/then/properties/system_noise_temp_k`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/frequency_ranges/additionalProperties/properties/gain_dbi`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/ground_stations/additionalProperties/properties/antennas/additionalProperties/properties/frequency_ranges/additionalProperties/properties/system_noise_temp_k`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/allOf/2/if/not/properties/modcods`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/allOf/2/if/properties/modcod`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/allOf/2/if/properties/modcod/anyOf/0/properties/adaptive`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/allOf/2/if/properties/modcod/anyOf/1/properties/standard`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/allOf/2/then/properties/modcod`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/properties/modcods/items/properties/bit_rate_kbps`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/properties/modcods/items/properties/coding`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/properties/modcods/items/properties/margin_db`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/properties/modcods/items/properties/modulation`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/properties/modcods/items/properties/required_c_n0_dbhz`
+- added `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/properties/modcods/items/properties/required_eb_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/azimuth_deg`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/c_n0_dbhz`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/clear_sky_c_n0_dbhz`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/clear_sky_es_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/cloud_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/doppler_hz`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/es_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/fspl_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/gas_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/ionospheric_scintillation_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/ionospheric_scintillation_status`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/rain_fade_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/range_rate_km_s`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/rfi_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/sky_noise_rise_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/slant_range_km`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/snr_basis`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/tropospheric_scintillation_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/weather_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/aos/properties/weather_source`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/azimuth_deg`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/c_n0_dbhz`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/clear_sky_c_n0_dbhz`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/clear_sky_es_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/cloud_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/doppler_hz`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/es_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/fspl_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/gas_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/ionospheric_scintillation_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/ionospheric_scintillation_status`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/rain_fade_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/range_rate_km_s`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/rfi_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/sky_noise_rise_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/slant_range_km`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/snr_basis`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/tropospheric_scintillation_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/weather_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/los/properties/weather_source`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/azimuth_deg`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/c_n0_dbhz`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/clear_sky_c_n0_dbhz`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/clear_sky_es_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/cloud_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/doppler_hz`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/es_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/fspl_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/gas_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/ionospheric_scintillation_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/ionospheric_scintillation_status`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/rain_fade_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/range_rate_km_s`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/rfi_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/sky_noise_rise_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/slant_range_km`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/snr_basis`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/tropospheric_scintillation_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/weather_db`
+- added `field workflow-result.schema.json/properties/trace/properties/at/properties/peak/properties/weather_source`
+- added `field workflow-result.schema.json/properties/trace/properties/bit_rate_kbps`
+- added `field workflow-result.schema.json/properties/trace/properties/conditions_detail`
+- added `field workflow-result.schema.json/properties/trace/properties/coverage`
+- added `field workflow-result.schema.json/properties/trace/properties/coverage/properties/approximated`
+- added `field workflow-result.schema.json/properties/trace/properties/coverage/properties/unmodelled`
+- added `field workflow-result.schema.json/properties/trace/properties/link`
+- added `field workflow-result.schema.json/properties/trace/properties/link/properties/bandwidth_mhz`
+- added `field workflow-result.schema.json/properties/trace/properties/link/properties/eirp_dbw`
+- added `field workflow-result.schema.json/properties/trace/properties/link/properties/frequency_ghz`
+- added `field workflow-result.schema.json/properties/trace/properties/link/properties/g_t_db_k`
+- added `field workflow-result.schema.json/properties/trace/properties/link/properties/rolloff`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/azimuth_deg`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/c_n0_dbhz`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/clear_sky_c_n0_dbhz`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/clear_sky_es_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/cloud_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/doppler_hz`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/es_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/fspl_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/gas_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/ionospheric_scintillation_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/ionospheric_scintillation_status`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/rain_fade_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/range_rate_km_s`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/rfi_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/sky_noise_rise_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/slant_range_km`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/snr_basis`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/tropospheric_scintillation_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/weather_db`
+- added `field workflow-result.schema.json/properties/trace/properties/points/items/properties/weather_source`
+- added `field workflow-result.schema.json/properties/trace/properties/required_c_n0_dbhz`
+- added `field workflow-result.schema.json/properties/trace/properties/required_eb_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/required_es_n0_db`
+- added `field workflow-result.schema.json/properties/trace/properties/required_margin_db`
+- added `field workflow-result.schema.json/properties/trace/properties/required_modcod`
+- added `field workflow-result.schema.json/properties/trace/properties/required_source`
+- added `field workflow-result.schema.json/properties/trace/properties/slices/items/properties/cause_detail`
+- added `field workflow-result.schema.json/properties/trace/properties/snr_basis`
+- added `field workflow-result.schema.json/properties/trace/properties/snr_basis_steps`
+- added `field workflow-result.schema.json/properties/trace/properties/symbol_rate_msps`
+- added `field workflow-result.schema.json/properties/trace/properties/worst/properties/cause_detail`
+- removed `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/properties/modcod/allOf/0/if/properties/adaptive`
+- removed `field openapi.json/paths//topology/config/put/requestBody/content/application/json/schema/properties/satellites/additionalProperties/properties/radios/additionalProperties/properties/modcod/allOf/1/if/properties/standard`
+-                                          "g_t_elevation_deg": false
+-                                      "description": "Nominal G/T in dB/K as the datasheet states it. For a ground antenna: clear sky, at g_t_elevation_deg when given; T includes sky noise and any radome; G excludes atmospheric loss, which the models apply separately. The change with elevation and in rain is modelled or learned.",
+-                                      "description": "The elevation the datasheet states G/T at. Omit it when the datasheet states none.",
+-                                "description": "Nominal G/T in dB/K as the datasheet states it. For a ground antenna: clear sky, at g_t_elevation_deg when given; T includes sky noise and any radome; G excludes atmospheric loss, which the models apply separately. The change with elevation and in rain is modelled or learned.",
+-                                "allOf": [
+-                                  {
+-                                    "if": {
+-                                      "properties": {
+-                                        "adaptive": {
+-                                          "const": false
+-                                        }
+-                                      },
+-                                      "required": [
+-                                        "adaptive"
+-                                      ]
+-                                    },
+-                                    "then": {
+-                                      "required": [
+-                                        "required_es_n0_db"
+-                                      ]
+-                                    }
+-                                  },
+-                                  {
+-                                    "if": {
+-                                      "properties": {
+-                                        "standard": {
+-                                          "const": "other"
+-                                        }
+-                                      },
+-                                      "required": [
+-                                        "standard"
+-                                      ]
+-                                    },
+-                                    "then": {
+-                                      "required": [
+-                                        "required_es_n0_db"
+-                                      ]
+-                                    }
+-                                  }
+-                                ],
+-                                "description": "How the radio's modem chooses modulation and coding. Absent means DVB-S2X (ETSI EN 302 307-2) with adaptive coding and modulation. One fixed MODCOD, or a standard not listed, needs required_es_n0_db: the Es/N0 the modem needs at its target frame error rate. It names no efficiency: a fixed MODCOD also needs modcods with exactly one entry whose min_es_n0_db equals required_es_n0_db, which prices the pass.",
+-                                "description": "The carrier's MODCOD table, as its modem needs it: each entry's min_es_n0_db is the Es/N0 the modem needs for that MODCOD, with its own margin already in, and efficiency_bps_hz is the information bits per second per hertz it delivers. Capacity uses the most efficient entry the link's Es/N0 reaches; a radio without a table is priced on the generic table of its modcod.standard: DVB-S2's entries unless it declares dvb-s2x.",
+-          "description": "margin_db on the clear-sky SNR, without weather or interference.",
+-          "description": "SINR above the lowest MODCOD's threshold; negative is an outage.",
+-          "description": "What the weather takes off: rain, gas, cloud and scintillation.",
+-          "description": "SNR less weather and interference.",
+-          "description": "Clear-sky (dry) SNR.",
+-          "description": "rain when the rain alone fades a step by 0.5 dB or more (rain_start and rain_end, and a rain cause, read the same): a point's rain_db is all the weather, gas, cloud and scintillation included, so it can pass 0.5 dB on a clear pass.",
+
 ## 6.0.4
 
 -        "description": "Save a workflow's name and graph as the slug's next version. A graph the validator finds\nissues with is refused whole, with every issue. A slug never used before needs no create; a\nworkflow created with create=true starts with none of the runs made under its slug before\n(a deleted workflow's, or test runs of an abandoned draft) and none of a deleted one's\ndecisions, and its version numbers carry on from a deleted one's, so a version number\nnever names two graphs. A save that changes nothing keeps the latest version.",

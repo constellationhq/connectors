@@ -1698,7 +1698,7 @@
   },
   "info": {
     "title": "ConstellationOS",
-    "version": "6.0.4"
+    "version": "7.0.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5119,7 +5119,9 @@
                                       "then": {
                                         "properties": {
                                           "g_t_db_k": false,
-                                          "g_t_elevation_deg": false
+                                          "g_t_elevation_deg": false,
+                                          "gain_dbi": false,
+                                          "system_noise_temp_k": false
                                         }
                                       }
                                     }
@@ -5139,15 +5141,21 @@
                                       "type": "number"
                                     },
                                     "g_t_db_k": {
-                                      "description": "Nominal G/T in dB/K as the datasheet states it. For a ground antenna: clear sky, at g_t_elevation_deg when given; T includes sky noise and any radome; G excludes atmospheric loss, which the models apply separately. The change with elevation and in rain is modelled or learned.",
+                                      "description": "Nominal G/T in dB/K as the datasheet states it. For a ground antenna: clear sky, at g_t_elevation_deg when given; T includes sky noise and any radome; G excludes atmospheric loss, which the models apply separately. The link budget holds it constant over elevation (sky noise rise in rain is added separately); a calibrated SNR model learns the link's elevation dependence from its telemetry.",
                                       "maximum": 60,
                                       "minimum": -50,
                                       "type": "number"
                                     },
                                     "g_t_elevation_deg": {
-                                      "description": "The elevation the datasheet states G/T at. Omit it when the datasheet states none.",
+                                      "description": "The elevation the datasheet states G/T at. Omit it when the datasheet states none. Stored for reference: pricing does not read it yet.",
                                       "maximum": 90,
                                       "minimum": 0,
+                                      "type": "number"
+                                    },
+                                    "gain_dbi": {
+                                      "description": "The receive gain over this range, in dBi. With g_t_db_k it gives the system noise temperature, 10^((gain_dbi - g_t_db_k) / 10) K, when system_noise_temp_k is not stated.",
+                                      "maximum": 90,
+                                      "minimum": -20,
                                       "type": "number"
                                     },
                                     "half_power_beamwidth_deg": {
@@ -5164,6 +5172,12 @@
                                     "min_ghz": {
                                       "exclusiveMinimum": 0,
                                       "maximum": 1000000,
+                                      "type": "number"
+                                    },
+                                    "system_noise_temp_k": {
+                                      "description": "The receive system noise temperature over this range, in K, named as on telemetry_v2. The sky-noise and interference terms use it in place of the one G/T and a dish's aperture gain imply; state it for an antenna that is not a dish (a yagi, a helix, a phased array).",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 100000,
                                       "type": "number"
                                     }
                                   },
@@ -5519,6 +5533,64 @@
                                     "eirp_dbw": false
                                   }
                                 }
+                              },
+                              {
+                                "description": "A fixed MODCOD, or a standard not listed, states the Es/N0 it closes at, unless its one-entry modcods is stated at a bit rate (as Eb/N0 or C/N0).",
+                                "if": {
+                                  "not": {
+                                    "properties": {
+                                      "modcods": {
+                                        "items": {
+                                          "required": [
+                                            "bit_rate_kbps"
+                                          ]
+                                        },
+                                        "maxItems": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "modcods"
+                                    ]
+                                  },
+                                  "properties": {
+                                    "modcod": {
+                                      "anyOf": [
+                                        {
+                                          "properties": {
+                                            "adaptive": {
+                                              "const": false
+                                            }
+                                          },
+                                          "required": [
+                                            "adaptive"
+                                          ]
+                                        },
+                                        {
+                                          "properties": {
+                                            "standard": {
+                                              "const": "other"
+                                            }
+                                          },
+                                          "required": [
+                                            "standard"
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "modcod"
+                                  ]
+                                },
+                                "then": {
+                                  "properties": {
+                                    "modcod": {
+                                      "required": [
+                                        "required_es_n0_db"
+                                      ]
+                                    }
+                                  }
+                                }
                               }
                             ],
                             "description": "One carrier the satellite transmits (downlink) or receives (uplink). A downlink radio may carry the satellite EIRP, an uplink radio the satellite G/T; the other term is a contradiction. Dual polarization is two radios.",
@@ -5565,50 +5637,14 @@
                                 "type": "number"
                               },
                               "g_t_db_k": {
-                                "description": "Nominal G/T in dB/K as the datasheet states it. For a ground antenna: clear sky, at g_t_elevation_deg when given; T includes sky noise and any radome; G excludes atmospheric loss, which the models apply separately. The change with elevation and in rain is modelled or learned.",
+                                "description": "Nominal G/T in dB/K as the datasheet states it. For a ground antenna: clear sky, at g_t_elevation_deg when given; T includes sky noise and any radome; G excludes atmospheric loss, which the models apply separately. The link budget holds it constant over elevation (sky noise rise in rain is added separately); a calibrated SNR model learns the link's elevation dependence from its telemetry.",
                                 "maximum": 60,
                                 "minimum": -50,
                                 "type": "number"
                               },
                               "modcod": {
                                 "additionalProperties": false,
-                                "allOf": [
-                                  {
-                                    "if": {
-                                      "properties": {
-                                        "adaptive": {
-                                          "const": false
-                                        }
-                                      },
-                                      "required": [
-                                        "adaptive"
-                                      ]
-                                    },
-                                    "then": {
-                                      "required": [
-                                        "required_es_n0_db"
-                                      ]
-                                    }
-                                  },
-                                  {
-                                    "if": {
-                                      "properties": {
-                                        "standard": {
-                                          "const": "other"
-                                        }
-                                      },
-                                      "required": [
-                                        "standard"
-                                      ]
-                                    },
-                                    "then": {
-                                      "required": [
-                                        "required_es_n0_db"
-                                      ]
-                                    }
-                                  }
-                                ],
-                                "description": "How the radio's modem chooses modulation and coding. Absent means DVB-S2X (ETSI EN 302 307-2) with adaptive coding and modulation. One fixed MODCOD, or a standard not listed, needs required_es_n0_db: the Es/N0 the modem needs at its target frame error rate. It names no efficiency: a fixed MODCOD also needs modcods with exactly one entry whose min_es_n0_db equals required_es_n0_db, which prices the pass.",
+                                "description": "How the radio's modem chooses modulation and coding. Absent means adaptive coding and modulation, priced on the generic table's DVB-S2 entries unless the radio has modcods. One fixed MODCOD, or a standard not listed, needs required_es_n0_db: the Es/N0 the modem needs at its target frame error rate, which the link closes at. It names no efficiency: a fixed MODCOD also needs modcods with exactly one entry, either one whose min_es_n0_db equals required_es_n0_db or one stated at a bit rate (as Eb/N0 or C/N0), which states its own threshold and needs no required_es_n0_db. A standard not listed with no modcods is priced as one fixed MODCOD at required_es_n0_db.",
                                 "properties": {
                                   "adaptive": {
                                     "type": "boolean"
@@ -5630,12 +5666,108 @@
                                 "type": "object"
                               },
                               "modcods": {
-                                "description": "The carrier's MODCOD table, as its modem needs it: each entry's min_es_n0_db is the Es/N0 the modem needs for that MODCOD, with its own margin already in, and efficiency_bps_hz is the information bits per second per hertz it delivers. Capacity uses the most efficient entry the link's Es/N0 reaches; a radio without a table is priced on the generic table of its modcod.standard: DVB-S2's entries unless it declares dvb-s2x.",
+                                "description": "The carrier's MODCOD table, as its modem needs it, each entry in one of three forms. As Es/N0: min_es_n0_db is the Es/N0 the modem needs for that MODCOD, with its own margin already in, over the symbol rate bandwidth_mhz / (1 + rolloff), and efficiency_bps_hz is the information bits a symbol carries. As Eb/N0: required_eb_n0_db is the Eb/N0 the modem needs at its target error rate, its margin in, and bit_rate_kbps the information bit rate; it is priced as min_es_n0_db = required_eb_n0_db + 10 log10(Rb / Rs) and efficiency_bps_hz = Rb / Rs, with Rs = bandwidth_mhz / (1 + rolloff), so its margin and rate do not depend on bandwidth_mhz or rolloff. As C/N0: required_c_n0_dbhz with bit_rate_kbps, priced as the Eb/N0 form at required_c_n0_dbhz - 10 log10(Rb). Capacity uses the most efficient entry the link reaches; a radio without a table is priced on the generic table of its modcod.standard: DVB-S2's entries unless it declares dvb-s2x.",
                                 "items": {
+                                  "oneOf": [
+                                    {
+                                      "not": {
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "required_eb_n0_db"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "required_c_n0_dbhz"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "bit_rate_kbps"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "required": [
+                                        "min_es_n0_db",
+                                        "efficiency_bps_hz"
+                                      ]
+                                    },
+                                    {
+                                      "not": {
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "min_es_n0_db"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "efficiency_bps_hz"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "required_c_n0_dbhz"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "required": [
+                                        "required_eb_n0_db",
+                                        "bit_rate_kbps"
+                                      ]
+                                    },
+                                    {
+                                      "not": {
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "min_es_n0_db"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "efficiency_bps_hz"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "required_eb_n0_db"
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      "required": [
+                                        "required_c_n0_dbhz",
+                                        "bit_rate_kbps"
+                                      ]
+                                    }
+                                  ],
                                   "properties": {
+                                    "bit_rate_kbps": {
+                                      "description": "The information bit rate, kb/s.",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 10000000,
+                                      "type": "number"
+                                    },
+                                    "coding": {
+                                      "description": "Free text, for example none or CCSDS RS(255,223). Shown, never priced.",
+                                      "maxLength": 64,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
                                     "efficiency_bps_hz": {
+                                      "description": "Information bits a symbol carries: capacity is this times the symbol rate.",
                                       "exclusiveMinimum": 0,
                                       "maximum": 20,
+                                      "type": "number"
+                                    },
+                                    "margin_db": {
+                                      "description": "The link margin the operator requires on top of this entry's threshold, dB. The entry closes at its Es/N0 (or Eb/N0) plus margin_db, so the verdict and rate hold it; the trace serves it as required_margin_db. Omitted, 0.",
+                                      "maximum": 30,
+                                      "minimum": 0,
                                       "type": "number"
                                     },
                                     "min_es_n0_db": {
@@ -5643,16 +5775,32 @@
                                       "minimum": -30,
                                       "type": "number"
                                     },
+                                    "modulation": {
+                                      "description": "Free text, for example GMSK BT=0.5. Shown, never priced.",
+                                      "maxLength": 64,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
                                     "name": {
                                       "maxLength": 64,
                                       "minLength": 1,
                                       "type": "string"
+                                    },
+                                    "required_c_n0_dbhz": {
+                                      "description": "The C/N0 the modem needs at its target error rate, dB-Hz: its Eb/N0 plus 10 log10 of the bit rate in b/s.",
+                                      "maximum": 160,
+                                      "minimum": -30,
+                                      "type": "number"
+                                    },
+                                    "required_eb_n0_db": {
+                                      "description": "The Eb/N0 the modem needs at its target error rate, its margin in.",
+                                      "maximum": 60,
+                                      "minimum": -30,
+                                      "type": "number"
                                     }
                                   },
                                   "required": [
-                                    "name",
-                                    "min_es_n0_db",
-                                    "efficiency_bps_hz"
+                                    "name"
                                   ],
                                   "type": "object"
                                 },
