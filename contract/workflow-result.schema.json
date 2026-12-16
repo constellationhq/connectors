@@ -190,6 +190,31 @@
       "title": "Action",
       "type": "object"
     },
+    "Coverage": {
+      "description": "What the forecast does not model, and what it only approximates, on the pass: tokens from the band's entry in band_defaults.json, plus weather_elevation_floor (a step under ITU-R P.618's 5 degree floor, whose weather is priced at the floor) and ionospheric_scintillation_saturated (a step whose ionospheric term is priced at the S4 cap). A reader shows a token it does not know as it is.",
+      "properties": {
+        "approximated": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Approximated",
+          "type": "array"
+        },
+        "unmodelled": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unmodelled",
+          "type": "array"
+        }
+      },
+      "required": [
+        "unmodelled",
+        "approximated"
+      ],
+      "title": "Coverage",
+      "type": "object"
+    },
     "Entity": {
       "description": "What the result is about. type is pass or link for a pass or link, or the entity a sum is by (antenna, ...).",
       "properties": {
@@ -256,14 +281,83 @@
     },
     "KeptPoint": {
       "properties": {
+        "azimuth_deg": {
+          "description": "Of the satellite from the antenna, degrees from true north.",
+          "title": "Azimuth Deg",
+          "type": "number"
+        },
+        "c_n0_dbhz": {
+          "description": "C/(N0+I0), dB-Hz: es_n0_db + 10 log10(trace.symbol_rate_msps x 1e6). It does not depend on any MODCOD table: Eb/N0 at a bit rate Rb (b/s) is c_n0_dbhz - 10 log10(Rb), and the link closes where c_n0_dbhz reaches trace.required_c_n0_dbhz.",
+          "title": "C N0 Dbhz",
+          "type": "number"
+        },
+        "clear_sky_c_n0_dbhz": {
+          "description": "clear_sky_es_n0_db as C/N0, dB-Hz, over the same symbol rate.",
+          "title": "Clear Sky C N0 Dbhz",
+          "type": "number"
+        },
+        "clear_sky_es_n0_db": {
+          "description": "Es/N0 before weather and interference, dB. On a budget step the link equation: link.eirp_dbw - fspl_db + link.g_t_db_k - 10 log10(Boltzmann k) - 10 log10(symbol rate, Hz); on a model step the served model's dry value. Left out on a measured step.",
+          "title": "Clear Sky Es N0 Db",
+          "type": "number"
+        },
         "clear_sky_margin_db": {
-          "description": "margin_db on the clear-sky SNR, without weather or interference.",
+          "description": "margin_db on the clear-sky Es/N0, without weather or interference.",
           "title": "Clear Sky Margin Db",
+          "type": "number"
+        },
+        "cloud_db": {
+          "description": "Cloud attenuation. dB, p50.",
+          "title": "Cloud Db",
+          "type": "number"
+        },
+        "doppler_hz": {
+          "description": "Doppler shift at link.frequency_ghz, Hz: -frequency x range_rate_km_s / c.",
+          "title": "Doppler Hz",
           "type": "number"
         },
         "elevation_deg": {
           "title": "Elevation Deg",
           "type": "number"
+        },
+        "es_n0_db": {
+          "description": "Es/(N0+I0) at the demodulator, dB: every modelled weather term and the interference taken off, equal to sinr_db. margin_db is this less the trace's required_es_n0_db.",
+          "title": "Es N0 Db",
+          "type": "number"
+        },
+        "fspl_db": {
+          "description": "Free-space path loss at slant_range_km and link.frequency_ghz, dB, the link budget kernel's own.",
+          "title": "Fspl Db",
+          "type": "number"
+        },
+        "gas_db": {
+          "description": "Gaseous absorption. dB, p50.",
+          "title": "Gas Db",
+          "type": "number"
+        },
+        "ionospheric_scintillation_db": {
+          "description": "Ionospheric scintillation fade, what an ionosphere label reads. dB, p50.",
+          "title": "Ionospheric Scintillation Db",
+          "type": "number"
+        },
+        "ionospheric_scintillation_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "priced",
+                "saturated",
+                "no_f107",
+                "outside_igrf_span",
+                "not_requested"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "How the ionospheric term was priced. Known values: priced; saturated (the S4 index hit the model's cap, so the fade is the cap's, not the map's level); no_f107 and outside_igrf_span (not priced: no solar flux, or a date outside the field model); not_requested.",
+          "title": "Ionospheric Scintillation Status"
         },
         "kind": {
           "anyOf": [
@@ -289,7 +383,7 @@
           "title": "Kind"
         },
         "margin_db": {
-          "description": "SINR above the lowest MODCOD's threshold; negative is an outage.",
+          "description": "es_n0_db above the trace's required_es_n0_db, the lowest MODCOD's threshold; negative is an outage.",
           "title": "Margin Db",
           "type": "number"
         },
@@ -298,27 +392,87 @@
           "type": "string"
         },
         "rain_db": {
-          "description": "What the weather takes off: rain, gas, cloud and scintillation.",
+          "deprecated": true,
+          "description": "Deprecated: use weather_db. All the weather the SINR carries, not only rain: rain_fade_db is the rain.",
           "title": "Rain Db",
+          "type": "number"
+        },
+        "rain_fade_db": {
+          "description": "The rain in weather_db, a scenario's timed fade included: what the rain labels (conditions, rain_start, rain_end, a rain cause) read. dB, p50.",
+          "title": "Rain Fade Db",
+          "type": "number"
+        },
+        "range_rate_km_s": {
+          "description": "Rate of change of slant range, km/s, positive receding.",
+          "title": "Range Rate Km S",
           "type": "number"
         },
         "rate_mbps": {
           "title": "Rate Mbps",
           "type": "number"
         },
+        "rfi_db": {
+          "description": "The interference taken off the step. dB, p50.",
+          "title": "Rfi Db",
+          "type": "number"
+        },
         "sinr_db": {
-          "description": "SNR less weather and interference.",
+          "description": "Es/(N0+I0): the SNR less weather and interference.",
           "title": "Sinr Db",
           "type": "number"
         },
+        "sky_noise_rise_db": {
+          "description": "The rise in system noise the absorbing path adds over clear sky. dB, p50.",
+          "title": "Sky Noise Rise Db",
+          "type": "number"
+        },
+        "slant_range_km": {
+          "description": "Antenna to satellite, km.",
+          "title": "Slant Range Km",
+          "type": "number"
+        },
+        "snr_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "budget",
+                "model_calibrated",
+                "model_uncalibrated",
+                "measured"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Where the step's Es/N0 comes from. Known values: budget (the link equation with no measurement behind it: on the radio and antenna as configured, or, where a served SNR model fell back to it, on the link's newest telemetry RF), model_calibrated (a served SNR model fitted to the link's own telemetry), model_uncalibrated (a served SNR model not yet fitted to it), measured (the fleet agent's reading of the link).",
+          "title": "Snr Basis"
+        },
         "snr_db": {
-          "description": "Clear-sky (dry) SNR.",
+          "deprecated": true,
+          "description": "Deprecated: use clear_sky_es_n0_db, and es_n0_db for the value after weather. Clear-sky (dry) Es/N0; on a measured step, the measured value.",
           "title": "Snr Db",
           "type": "number"
         },
         "t": {
           "format": "date-time",
           "title": "T",
+          "type": "string"
+        },
+        "tropospheric_scintillation_db": {
+          "description": "Tropospheric scintillation fade. dB, p50.",
+          "title": "Tropospheric Scintillation Db",
+          "type": "number"
+        },
+        "weather_db": {
+          "description": "All the weather the SINR carries, dB, p50 (rain_db's value). The terms do not add: where every term is named, weather_db = gas_db + sqrt((rain_fade_db + cloud_db)^2 + tropospheric_scintillation_db^2 + ionospheric_scintillation_db^2) + sky_noise_rise_db, as ITU-R P.618 combines them. A climatology or scenario fade names rain only.",
+          "title": "Weather Db",
+          "type": "number"
+        },
+        "weather_source": {
+          "description": "Where weather_db comes from: the snr model's source where the forecast keeps the model's own weather (below 5 degrees, where the weather model does not answer, it still does), else the weather lane's source for the step.",
+          "title": "Weather Source",
           "type": "string"
         }
       },
@@ -335,6 +489,42 @@
         "kind"
       ],
       "title": "KeptPoint",
+      "type": "object"
+    },
+    "LinkTerms": {
+      "description": "The link equation's inputs on the pass's radio and antenna, as configured.",
+      "properties": {
+        "bandwidth_mhz": {
+          "title": "Bandwidth Mhz",
+          "type": "number"
+        },
+        "eirp_dbw": {
+          "description": "The satellite radio's EIRP, dBW.",
+          "title": "Eirp Dbw",
+          "type": "number"
+        },
+        "frequency_ghz": {
+          "title": "Frequency Ghz",
+          "type": "number"
+        },
+        "g_t_db_k": {
+          "description": "The ground antenna's G/T, dB/K.",
+          "title": "G T Db K",
+          "type": "number"
+        },
+        "rolloff": {
+          "description": "The radio's roll-off; left out when it states none, and the kernel's default is taken (symbol_rate_msps says the rate it priced on).",
+          "title": "Rolloff",
+          "type": "number"
+        }
+      },
+      "required": [
+        "frequency_ghz",
+        "eirp_dbw",
+        "g_t_db_k",
+        "bandwidth_mhz"
+      ],
+      "title": "LinkTerms",
       "type": "object"
     },
     "Minimum": {
@@ -381,6 +571,11 @@
         "at": {
           "$ref": "#/$defs/TraceAt"
         },
+        "bit_rate_kbps": {
+          "description": "The bit rate that entry was stated at, kb/s; only with required_eb_n0_db.",
+          "title": "Bit Rate Kbps",
+          "type": "number"
+        },
         "conditions": {
           "anyOf": [
             {
@@ -396,8 +591,30 @@
               "type": "string"
             }
           ],
-          "description": "rain when the rain alone fades a step by 0.5 dB or more (rain_start and rain_end, and a rain cause, read the same): a point's rain_db is all the weather, gas, cloud and scintillation included, so it can pass 0.5 dB on a clear pass.",
+          "description": "no_link when no step closes, outage when some do not; else rain when the rain alone (rain_fade_db) fades a step by 0.5 dB or more (rain_start and rain_end, and a rain cause, read the same), else clear_sky. A point's weather_db (and rain_db) is all the weather, gas, cloud and scintillation included, so it can pass 0.5 dB on a clear pass. A closed set: it never names the ionosphere, which conditions_detail does; it reads as conditions_detail from the next major release.",
           "title": "Conditions"
+        },
+        "conditions_detail": {
+          "anyOf": [
+            {
+              "enum": [
+                "clear_sky",
+                "rain",
+                "ionosphere",
+                "outage",
+                "no_link"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "conditions with the ionosphere among them: ionosphere where conditions is clear_sky and the ionospheric scintillation fades a step by 0.5 dB or more, else conditions. An open set: a reader shows a value it does not know as conditions. Absent from a result from before it.",
+          "title": "Conditions Detail"
+        },
+        "coverage": {
+          "$ref": "#/$defs/Coverage"
         },
         "duration_s": {
           "title": "Duration S",
@@ -422,6 +639,9 @@
           "description": "What caps the pass's GB, the first that holds: weather or interference when the steps where it takes the MODCOD under the clear sky's lose 10% or more of the clear-sky GB; equipment when the clear sky reaches the radio's best MODCOD on at least half the steps; geometry when it does not and the pass peaks under 30 deg (a low pass); none otherwise (the link budget, not the pass, sets the rate).",
           "title": "Limit"
         },
+        "link": {
+          "$ref": "#/$defs/LinkTerms"
+        },
         "los": {
           "format": "date-time",
           "title": "Los",
@@ -440,10 +660,53 @@
           "title": "Points",
           "type": "array"
         },
+        "required_c_n0_dbhz": {
+          "description": "required_es_n0_db as C/N0, dB-Hz: required_es_n0_db + 10 log10(symbol_rate_msps x 1e6). For an entry stated as Eb/N0 this is required_eb_n0_db + required_margin_db + 10 log10(bit rate, b/s), whatever the symbol rate.",
+          "title": "Required C N0 Dbhz",
+          "type": "number"
+        },
+        "required_eb_n0_db": {
+          "description": "The Eb/N0 that entry was stated in, dB; only for an entry stated as Eb/N0.",
+          "title": "Required Eb N0 Db",
+          "type": "number"
+        },
+        "required_es_n0_db": {
+          "description": "The Es/N0 the link closes above, dB, the kernel's: the radio table's lowest threshold when required_source is radio_table, else the generic table's lowest threshold plus the kernel's implementation margin. Every point's margin_db is es_n0_db less this, and clear_sky_margin_db is clear_sky_es_n0_db less this.",
+          "title": "Required Es N0 Db",
+          "type": "number"
+        },
+        "required_margin_db": {
+          "description": "With radio_table: the margin_db that entry states. required_es_n0_db and required_c_n0_dbhz include it, so the verdict and margin_db hold it; the modem's own threshold is required_es_n0_db - required_margin_db.",
+          "title": "Required Margin Db",
+          "type": "number"
+        },
+        "required_modcod": {
+          "description": "With radio_table: the name of the entry that sets required_es_n0_db.",
+          "title": "Required Modcod",
+          "type": "string"
+        },
         "required_snr_db": {
-          "description": "The Es/N0 the link closes above on this pass's radio: its lowest MODCOD's threshold plus the implementation margin, the kernel's. Every point's margin_db is sinr_db less this, and clear_sky_margin_db is snr_db less this.",
+          "deprecated": true,
+          "description": "Deprecated: use required_es_n0_db, which has the same value. The Es/N0 the link closes above on this pass's radio, the kernel's.",
           "title": "Required Snr Db",
           "type": "number"
+        },
+        "required_source": {
+          "anyOf": [
+            {
+              "enum": [
+                "radio_table",
+                "declared_standard",
+                "default"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Where required_es_n0_db comes from. Known values: radio_table (the radio's own MODCOD table, or the threshold its fixed MODCOD states), declared_standard (no table: the generic table of the DVB-S2 or DVB-S2X standard the radio declares), default (no table and no standard: the generic DVB-S2 table, which may not be the radio's).",
+          "title": "Required Source"
         },
         "slices": {
           "description": "Where the margin is below 0 dB.",
@@ -452,6 +715,24 @@
           },
           "title": "Slices",
           "type": "array"
+        },
+        "snr_basis": {
+          "description": "The points' snr_basis where every step has the same one, else mixed.",
+          "title": "Snr Basis",
+          "type": "string"
+        },
+        "snr_basis_steps": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "How many priced steps have each snr_basis.",
+          "title": "Snr Basis Steps",
+          "type": "object"
+        },
+        "symbol_rate_msps": {
+          "description": "The symbol rate the kernel priced on, Msym/s: bandwidth_mhz / (1 + rolloff), its default roll-off where the radio states none.",
+          "title": "Symbol Rate Msps",
+          "type": "number"
         },
         "truncated": {
           "description": "The pass is cut at these ends: its aos or los is the run window's edge, or the UTC midnight that ends a never-setting link's day slot, not the satellite's rise or set.",
@@ -532,7 +813,27 @@
               "type": "string"
             }
           ],
+          "description": "rain (rain_fade_db 0.5 dB or more and at least the interference), interference (rfi_db 0.5 dB or more), elevation (neither, and the margin is negative), none. A closed set: it never names the ionosphere, which cause_detail does; it reads as cause_detail from the next major release.",
           "title": "Cause"
+        },
+        "cause_detail": {
+          "anyOf": [
+            {
+              "enum": [
+                "rain",
+                "ionosphere",
+                "elevation",
+                "interference",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "The cause with the ionosphere among them. Known values: rain (rain_fade_db 0.5 dB or more and at least the interference and the ionospheric fade), ionosphere (ionospheric_scintillation_db 0.5 dB or more and at least the interference), interference (rfi_db 0.5 dB or more), elevation (none of those, and the margin is negative), none. An open set: a reader shows a value it does not know as cause. Absent from a result from before it.",
+          "title": "Cause Detail"
         },
         "from": {
           "format": "date-time",
@@ -581,19 +882,88 @@
       "type": "object"
     },
     "TracePoint": {
-      "description": "A pass's link at one priced step: its p50 values and the kernel's MODCOD pick.",
+      "description": "A pass's link at one priced step: its p50 values and the kernel's MODCOD pick. Every field after rate_mbps is left out where it does not apply, and is absent from a result from before it. The weather fields (weather_db and its terms) are left out where the weather the SINR carries is not known: on a measured step, or a served model's step from before dry SNRs.",
       "properties": {
+        "azimuth_deg": {
+          "description": "Of the satellite from the antenna, degrees from true north.",
+          "title": "Azimuth Deg",
+          "type": "number"
+        },
+        "c_n0_dbhz": {
+          "description": "C/(N0+I0), dB-Hz: es_n0_db + 10 log10(trace.symbol_rate_msps x 1e6). It does not depend on any MODCOD table: Eb/N0 at a bit rate Rb (b/s) is c_n0_dbhz - 10 log10(Rb), and the link closes where c_n0_dbhz reaches trace.required_c_n0_dbhz.",
+          "title": "C N0 Dbhz",
+          "type": "number"
+        },
+        "clear_sky_c_n0_dbhz": {
+          "description": "clear_sky_es_n0_db as C/N0, dB-Hz, over the same symbol rate.",
+          "title": "Clear Sky C N0 Dbhz",
+          "type": "number"
+        },
+        "clear_sky_es_n0_db": {
+          "description": "Es/N0 before weather and interference, dB. On a budget step the link equation: link.eirp_dbw - fspl_db + link.g_t_db_k - 10 log10(Boltzmann k) - 10 log10(symbol rate, Hz); on a model step the served model's dry value. Left out on a measured step.",
+          "title": "Clear Sky Es N0 Db",
+          "type": "number"
+        },
         "clear_sky_margin_db": {
-          "description": "margin_db on the clear-sky SNR, without weather or interference.",
+          "description": "margin_db on the clear-sky Es/N0, without weather or interference.",
           "title": "Clear Sky Margin Db",
+          "type": "number"
+        },
+        "cloud_db": {
+          "description": "Cloud attenuation. dB, p50.",
+          "title": "Cloud Db",
+          "type": "number"
+        },
+        "doppler_hz": {
+          "description": "Doppler shift at link.frequency_ghz, Hz: -frequency x range_rate_km_s / c.",
+          "title": "Doppler Hz",
           "type": "number"
         },
         "elevation_deg": {
           "title": "Elevation Deg",
           "type": "number"
         },
+        "es_n0_db": {
+          "description": "Es/(N0+I0) at the demodulator, dB: every modelled weather term and the interference taken off, equal to sinr_db. margin_db is this less the trace's required_es_n0_db.",
+          "title": "Es N0 Db",
+          "type": "number"
+        },
+        "fspl_db": {
+          "description": "Free-space path loss at slant_range_km and link.frequency_ghz, dB, the link budget kernel's own.",
+          "title": "Fspl Db",
+          "type": "number"
+        },
+        "gas_db": {
+          "description": "Gaseous absorption. dB, p50.",
+          "title": "Gas Db",
+          "type": "number"
+        },
+        "ionospheric_scintillation_db": {
+          "description": "Ionospheric scintillation fade, what an ionosphere label reads. dB, p50.",
+          "title": "Ionospheric Scintillation Db",
+          "type": "number"
+        },
+        "ionospheric_scintillation_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "priced",
+                "saturated",
+                "no_f107",
+                "outside_igrf_span",
+                "not_requested"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "How the ionospheric term was priced. Known values: priced; saturated (the S4 index hit the model's cap, so the fade is the cap's, not the map's level); no_f107 and outside_igrf_span (not priced: no solar flux, or a date outside the field model); not_requested.",
+          "title": "Ionospheric Scintillation Status"
+        },
         "margin_db": {
-          "description": "SINR above the lowest MODCOD's threshold; negative is an outage.",
+          "description": "es_n0_db above the trace's required_es_n0_db, the lowest MODCOD's threshold; negative is an outage.",
           "title": "Margin Db",
           "type": "number"
         },
@@ -602,27 +972,87 @@
           "type": "string"
         },
         "rain_db": {
-          "description": "What the weather takes off: rain, gas, cloud and scintillation.",
+          "deprecated": true,
+          "description": "Deprecated: use weather_db. All the weather the SINR carries, not only rain: rain_fade_db is the rain.",
           "title": "Rain Db",
+          "type": "number"
+        },
+        "rain_fade_db": {
+          "description": "The rain in weather_db, a scenario's timed fade included: what the rain labels (conditions, rain_start, rain_end, a rain cause) read. dB, p50.",
+          "title": "Rain Fade Db",
+          "type": "number"
+        },
+        "range_rate_km_s": {
+          "description": "Rate of change of slant range, km/s, positive receding.",
+          "title": "Range Rate Km S",
           "type": "number"
         },
         "rate_mbps": {
           "title": "Rate Mbps",
           "type": "number"
         },
+        "rfi_db": {
+          "description": "The interference taken off the step. dB, p50.",
+          "title": "Rfi Db",
+          "type": "number"
+        },
         "sinr_db": {
-          "description": "SNR less weather and interference.",
+          "description": "Es/(N0+I0): the SNR less weather and interference.",
           "title": "Sinr Db",
           "type": "number"
         },
+        "sky_noise_rise_db": {
+          "description": "The rise in system noise the absorbing path adds over clear sky. dB, p50.",
+          "title": "Sky Noise Rise Db",
+          "type": "number"
+        },
+        "slant_range_km": {
+          "description": "Antenna to satellite, km.",
+          "title": "Slant Range Km",
+          "type": "number"
+        },
+        "snr_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "budget",
+                "model_calibrated",
+                "model_uncalibrated",
+                "measured"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Where the step's Es/N0 comes from. Known values: budget (the link equation with no measurement behind it: on the radio and antenna as configured, or, where a served SNR model fell back to it, on the link's newest telemetry RF), model_calibrated (a served SNR model fitted to the link's own telemetry), model_uncalibrated (a served SNR model not yet fitted to it), measured (the fleet agent's reading of the link).",
+          "title": "Snr Basis"
+        },
         "snr_db": {
-          "description": "Clear-sky (dry) SNR.",
+          "deprecated": true,
+          "description": "Deprecated: use clear_sky_es_n0_db, and es_n0_db for the value after weather. Clear-sky (dry) Es/N0; on a measured step, the measured value.",
           "title": "Snr Db",
           "type": "number"
         },
         "t": {
           "format": "date-time",
           "title": "T",
+          "type": "string"
+        },
+        "tropospheric_scintillation_db": {
+          "description": "Tropospheric scintillation fade. dB, p50.",
+          "title": "Tropospheric Scintillation Db",
+          "type": "number"
+        },
+        "weather_db": {
+          "description": "All the weather the SINR carries, dB, p50 (rain_db's value). The terms do not add: where every term is named, weather_db = gas_db + sqrt((rain_fade_db + cloud_db)^2 + tropospheric_scintillation_db^2 + ionospheric_scintillation_db^2) + sky_noise_rise_db, as ITU-R P.618 combines them. A climatology or scenario fade names rain only.",
+          "title": "Weather Db",
+          "type": "number"
+        },
+        "weather_source": {
+          "description": "Where weather_db comes from: the snr model's source where the forecast keeps the model's own weather (below 5 degrees, where the weather model does not answer, it still does), else the weather lane's source for the step.",
+          "title": "Weather Source",
           "type": "string"
         }
       },
@@ -705,7 +1135,27 @@
               "type": "string"
             }
           ],
+          "description": "rain (rain_fade_db 0.5 dB or more and at least the interference), interference (rfi_db 0.5 dB or more), elevation (neither, and the margin is negative), none. A closed set: it never names the ionosphere, which cause_detail does; it reads as cause_detail from the next major release.",
           "title": "Cause"
+        },
+        "cause_detail": {
+          "anyOf": [
+            {
+              "enum": [
+                "rain",
+                "ionosphere",
+                "elevation",
+                "interference",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "The cause with the ionosphere among them. Known values: rain (rain_fade_db 0.5 dB or more and at least the interference and the ionospheric fade), ionosphere (ionospheric_scintillation_db 0.5 dB or more and at least the interference), interference (rfi_db 0.5 dB or more), elevation (none of those, and the margin is negative), none. An open set: a reader shows a value it does not know as cause. Absent from a result from before it.",
+          "title": "Cause Detail"
         },
         "margin_db": {
           "title": "Margin Db",
@@ -766,7 +1216,7 @@
     },
     "explain": {
       "additionalProperties": true,
-      "description": "The ledger: each node's value, unit and source behind the result, and on a pass, every entry's basis over its steps: peak (at the highest-elevation step), max, min, mean or total. The snr entry is the clear-sky SNR, as the trace's snr_db; where an SNR model priced the pass, its own value (with its weather in it) is beside it as wet_value.",
+      "description": "The ledger: each node's value, unit and source behind the result, and on a pass, every entry's basis over its steps: peak (at the highest-elevation step), max, min, mean or total. The snr entry is the clear-sky Es/N0 over the radio's symbol rate Rs = bandwidth_mhz / (1 + rolloff), as the trace's clear_sky_es_n0_db; where an SNR model priced the pass, its own value (with its weather in it) is beside it as wet_value. The sinr entry is Es/(N0+I0) over the same Rs, as the trace's es_n0_db.",
       "title": "Explain",
       "type": "object"
     },
